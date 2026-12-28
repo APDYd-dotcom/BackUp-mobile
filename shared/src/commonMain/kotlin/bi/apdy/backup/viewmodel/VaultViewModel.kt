@@ -3,6 +3,7 @@ package bi.apdy.backup.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import bi.apdy.backup.data.remote.AccountEntry
+import bi.apdy.backup.data.remote.AccountInput
 import bi.apdy.backup.data.repository.VaultRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,10 +54,10 @@ class VaultViewModel(
         _uiState.value = VaultUiState.Success(filtered)
     }
 
-    fun addAccount(entry: AccountEntry, onSuccess: () -> Unit) {
+    fun addAccount(input: AccountInput, onSuccess: () -> Unit) {
         viewModelScope.launch {
             try {
-                vaultRepository.addAccount(entry)
+                vaultRepository.addAccount(input)
                 loadAccounts()
                 onSuccess()
             } catch (e: Exception) {

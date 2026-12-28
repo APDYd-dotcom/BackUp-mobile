@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import bi.apdy.backup.data.remote.AccountEntry
+import bi.apdy.backup.data.remote.AccountInput
 import bi.apdy.backup.viewmodel.VaultViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,15 +85,14 @@ fun AddAccountScreen(
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = {
-                    val entry = AccountEntry(
-                        id = "",
+                    val input = AccountInput(
                         platform = platform,
                         username = username,
-                        password = password.takeIf { it.isNotBlank() },
-                        clientLabel = clientLabel.takeIf { it.isNotBlank() },
+                        password = password,
+                        clientName = clientLabel.takeIf { it.isNotBlank() },
                         notes = notes.takeIf { it.isNotBlank() }
                     )
-                    vaultViewModel.addAccount(entry) {
+                    vaultViewModel.addAccount(input) {
                         onBack()
                     }
                 },

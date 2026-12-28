@@ -1,6 +1,7 @@
 package bi.apdy.backup.data.repository
 
 import bi.apdy.backup.data.remote.AccountEntry
+import bi.apdy.backup.data.remote.AccountInput
 import bi.apdy.backup.data.remote.VaultApiClient
 
 class VaultRepository(
@@ -10,12 +11,12 @@ class VaultRepository(
         return apiClient.get("/accounts")
     }
 
-    suspend fun addAccount(entry: AccountEntry): AccountEntry {
-        return apiClient.post("/accounts", entry)
+    suspend fun addAccount(input: AccountInput): Any {
+        return apiClient.post<kotlinx.serialization.json.JsonObject, AccountInput>("/accounts", input)
     }
 
-    suspend fun updateAccount(id: String, entry: AccountEntry): AccountEntry {
-        return apiClient.put("/accounts/$id", entry)
+    suspend fun updateAccount(id: String, input: AccountInput): Any {
+        return apiClient.put<kotlinx.serialization.json.JsonObject, AccountInput>("/accounts/$id", input)
     }
 
     suspend fun deleteAccount(id: String): Map<String, String> {

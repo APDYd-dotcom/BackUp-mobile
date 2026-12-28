@@ -1,6 +1,7 @@
 package bi.apdy.backup.data.remote
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -96,13 +97,25 @@ data class AccountEntry(
     @Serializable(with = LenientStringIdSerializer::class)
     val id: String,
     val platform: String,
-    val username: String,
+    val username: String = "",
     val password: String? = null,
+    @SerialName("client_name")
     val clientLabel: String? = null,
-    val backupCodes: List<String>? = null,
+    @SerialName("backup_codes")
+    val backupCodes: String? = null,
+    val notes: String? = null
+)
+
+@Serializable
+data class AccountInput(
+    val platform: String,
+    val username: String,
+    val password: String,
     val notes: String? = null,
-    val createdAt: String? = null,
-    val updatedAt: String? = null
+    @SerialName("client_name")
+    val clientName: String? = null,
+    @SerialName("backup_codes")
+    val backupCodes: String? = null
 )
 
 @Serializable
