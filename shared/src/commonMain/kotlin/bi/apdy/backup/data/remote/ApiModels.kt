@@ -1,6 +1,26 @@
 package bi.apdy.backup.data.remote
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.jsonPrimitive
+
+object LenientStringIdSerializer : KSerializer<String> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("LenientStringId", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: String) {
+        encoder.encodeString(value)
+    }
+    override fun deserialize(decoder: Decoder): String {
+        val jsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeString()
+        val element = jsonDecoder.decodeJsonElement()
+        return element.jsonPrimitive.content
+    }
+}
 
 @Serializable
 data class LoginRequest(
@@ -64,6 +84,7 @@ data class LoginSuccess(
 
 @Serializable
 data class User(
+    @Serializable(with = LenientStringIdSerializer::class)
     val id: String,
     val email: String,
     val name: String,
@@ -72,6 +93,7 @@ data class User(
 
 @Serializable
 data class AccountEntry(
+    @Serializable(with = LenientStringIdSerializer::class)
     val id: String,
     val platform: String,
     val username: String,
