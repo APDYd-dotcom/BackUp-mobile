@@ -5,13 +5,13 @@ import io.ktor.client.call.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.logging.*
 import io.ktor.client.request.*
-import io.ktor.client.statement.*
+/**/import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
 
 class VaultApiClient(
-    val baseUrl: String = "https://poweroftheword.bi/vault/api"
+    val baseUrl: String = "https://bi.apdy.backup/vault/api"
 ) {
     var authToken: String? = null
 
