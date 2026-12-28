@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import bi.apdy.backup.data.remote.AccountEntry
 import bi.apdy.backup.data.remote.AccountInput
 import bi.apdy.backup.data.repository.VaultRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed class VaultUiState {
     object Loading : VaultUiState()
@@ -33,7 +35,9 @@ class VaultViewModel(
         viewModelScope.launch {
             _uiState.value = VaultUiState.Loading
             try {
-                allAccounts = vaultRepository.getAccounts()
+                allAccounts = withContext(Dispatchers.Default) {
+                    vaultRepository.getAccounts()
+                }
                 _uiState.value = VaultUiState.Success(allAccounts)
             } catch (e: Exception) {
                 _uiState.value = VaultUiState.Error(e.message ?: "Failed to load accounts")
@@ -57,7 +61,9 @@ class VaultViewModel(
     fun addAccount(input: AccountInput, onSuccess: () -> Unit) {
         viewModelScope.launch {
             try {
-                vaultRepository.addAccount(input)
+                withContext(Dispatchers.Default) {
+                    vaultRepository.addAccount(input)
+                }
                 loadAccounts()
                 onSuccess()
             } catch (e: Exception) {
@@ -69,7 +75,9 @@ class VaultViewModel(
     fun deleteAccount(id: String) {
         viewModelScope.launch {
             try {
-                vaultRepository.deleteAccount(id)
+                withContext(Dispatchers.Default) {
+                    vaultRepository.deleteAccount(id)
+                }
                 loadAccounts()
             } catch (e: Exception) {
                 _uiState.value = VaultUiState.Error(e.message ?: "Failed to delete account")
