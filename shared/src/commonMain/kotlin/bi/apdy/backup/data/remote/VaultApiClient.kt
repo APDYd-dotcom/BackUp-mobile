@@ -5,7 +5,7 @@ import io.ktor.client.call.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.logging.*
 import io.ktor.client.request.*
-/**/import io.ktor.client.statement.*
+import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
@@ -29,14 +29,25 @@ class VaultApiClient(
     }
 
     suspend fun parseError(response: HttpResponse): Exception {
+        val status = response.status.value
         val text = try {
             val apiError = response.body<ApiError>()
             if (apiError.message.isNotBlank()) apiError.message else apiError.error
         } catch (_: Exception) {
-            try {
-                response.bodyAsText()
-            } catch (_: Exception) {
-                "HTTP error ${response.status.value}"
+            when (status) {
+                401 -> "Invalid email or password"
+                403 -> "Access forbidden"
+                404 -> "API endpoint not found ($baseUrl)"
+                423 -> "Account temporarily locked"
+                in 500..599 -> "Server error ($status). Please try again later."
+                else -> {
+                    val raw = try { response.bodyAsText() } catch (_: Exception) { "" }
+                    if (raw.contains("<html", ignoreCase = true) || raw.contains("<!DOCTYPE", ignoreCase = true)) {
+                        "Server error ($status): Bad gateway or HTML response received."
+                    } else {
+                        raw.ifBlank { "HTTP error $status" }
+                    }
+                }
             }
         }
         return Exception(text)
