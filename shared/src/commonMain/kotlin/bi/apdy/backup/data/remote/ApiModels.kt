@@ -86,17 +86,17 @@ data class LoginSuccess(
 @Serializable
 data class User(
     @Serializable(with = LenientStringIdSerializer::class)
-    val id: String,
-    val email: String,
-    val name: String,
-    val role: String // user, admin, superadmin
+    val id: String = "0",
+    val email: String = "",
+    val name: String = "",
+    val role: String = "user"
 )
 
 @Serializable
 data class AccountEntry(
     @Serializable(with = LenientStringIdSerializer::class)
-    val id: String,
-    val platform: String = "Unknown Service",
+    val id: String = "0",
+    val platform: String = "Unknown",
     val username: String? = null,
     val password: String? = null,
     @SerialName("client_name")
@@ -104,6 +104,13 @@ data class AccountEntry(
     @SerialName("backup_codes")
     val backupCodes: String? = null,
     val notes: String? = null
+)
+
+@Serializable
+data class AccountListWrapper(
+    val accounts: List<AccountEntry>? = null,
+    val data: List<AccountEntry>? = null,
+    val items: List<AccountEntry>? = null
 )
 
 @Serializable
