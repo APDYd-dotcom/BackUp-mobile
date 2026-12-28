@@ -11,7 +11,7 @@ import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
 
 class VaultApiClient(
-    val baseUrl: String = "https://bi.apdy.backup/vault/api"
+    val baseUrl: String = "https://poweroftheword.bi/vault/api"
 ) {
     var authToken: String? = null
 
