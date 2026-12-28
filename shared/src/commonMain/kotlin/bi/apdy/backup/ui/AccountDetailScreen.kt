@@ -50,7 +50,7 @@ fun AccountDetailScreen(
                     HorizontalDivider()
 
                     Text(text = "Username / Email", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(text = account.username, style = MaterialTheme.typography.bodyLarge)
+                    Text(text = account.username ?: "Protected (Super Admin view)", style = MaterialTheme.typography.bodyLarge)
 
                     if (!account.clientLabel.isNullOrBlank()) {
                         HorizontalDivider()

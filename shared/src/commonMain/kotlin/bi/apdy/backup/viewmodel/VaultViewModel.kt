@@ -48,7 +48,7 @@ class VaultViewModel(
         }
         val filtered = allAccounts.filter {
             it.platform.contains(query, ignoreCase = true) ||
-            it.username.contains(query, ignoreCase = true) ||
+            (it.username?.contains(query, ignoreCase = true) == true) ||
             (it.clientLabel?.contains(query, ignoreCase = true) == true)
         }
         _uiState.value = VaultUiState.Success(filtered)

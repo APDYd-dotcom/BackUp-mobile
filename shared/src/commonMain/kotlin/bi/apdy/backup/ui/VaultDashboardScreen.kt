@@ -169,7 +169,7 @@ fun AccountItemCard(account: AccountEntry, onClick: () -> Unit, onDelete: () -> 
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = account.username,
+                        text = account.username ?: "Protected (Super Admin view)",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

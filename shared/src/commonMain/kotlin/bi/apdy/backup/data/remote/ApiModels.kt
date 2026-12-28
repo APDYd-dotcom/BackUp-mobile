@@ -96,8 +96,8 @@ data class User(
 data class AccountEntry(
     @Serializable(with = LenientStringIdSerializer::class)
     val id: String,
-    val platform: String,
-    val username: String = "",
+    val platform: String = "Unknown Service",
+    val username: String? = null,
     val password: String? = null,
     @SerialName("client_name")
     val clientLabel: String? = null,
