@@ -31,14 +31,14 @@ data class SuperAdminMasterKeyChallenge(
 
 @Serializable
 data class ExistingMasterKeyLoginRequest(
-    val masterKeyChallengeToken: String,
+    val challengeToken: String,
     val masterKey: String
 )
 
 @Serializable
 data class FirstMasterKeyLoginRequest(
-    val masterKeyChallengeToken: String,
-    val masterKey: String,
+    val challengeToken: String,
+    val newMasterKey: String,
     val confirmMasterKey: String
 )
 
