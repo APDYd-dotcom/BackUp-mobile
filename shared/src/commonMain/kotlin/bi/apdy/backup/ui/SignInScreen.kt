@@ -12,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -27,10 +29,14 @@ import bi.apdy.backup.viewmodel.AuthViewModel
 import bi.apdy.backup.viewmodel.LoginStep
 
 /** Multi-step sign-in, matching the web Login page (dark split layout, mobile column). */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SignInScreen(authViewModel: AuthViewModel) {
     val state by authViewModel.login.collectAsState()
     val step = state.step
+
+    SystemBarIcons(darkBackground = true)
+    BackHandler(enabled = step != LoginStep.Password) { authViewModel.restartSignIn() }
 
     Box(Modifier.fillMaxSize().background(Tw.Gray900)) {
         Column(

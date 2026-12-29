@@ -107,6 +107,8 @@ private fun SignedInApp(
     val adminViewModel = remember { AdminViewModel(adminRepository) }
     val clientViewModel = remember(client?.id) { client?.let { VaultViewModel(vaultRepository, ownerId = it.id) } }
 
+    SystemBarIcons(darkBackground = LocalPageColors.current.isDark || isImpersonating)
+
     BackHandler(enabled = client != null || tab != tabs.first()) {
         if (client != null) client = null else tab = tabs.first()
     }
