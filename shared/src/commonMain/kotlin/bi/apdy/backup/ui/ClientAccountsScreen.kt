@@ -39,15 +39,16 @@ fun ClientAccountsScreen(client: User, viewer: User, vaultViewModel: VaultViewMo
                         subtitle = client.email
                     ) {
                         Spacer(Modifier.height(16.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!state.loading) CountChip(state.accounts.size, "Saved accounts", "For this client")
-                            Spacer(Modifier.weight(1f))
-                            SolidButton(
-                                if (showForm) "Close" else "Add account",
-                                onClick = { showForm = !showForm },
-                                icon = if (showForm) VaultIcons.Close else VaultIcons.Plus
-                            )
+                        if (!state.loading) {
+                            CountChip(state.accounts.size, "Saved accounts", "For this client", Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(12.dp))
                         }
+                        SolidButton(
+                            if (showForm) "Close" else "Add account",
+                            onClick = { showForm = !showForm },
+                            icon = if (showForm) VaultIcons.Close else VaultIcons.Plus,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
                 if (showForm) {
@@ -61,11 +62,14 @@ fun ClientAccountsScreen(client: User, viewer: User, vaultViewModel: VaultViewMo
                     }
                 }
                 item {
-                    Text("Saved accounts", color = c.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Text("Saved accounts", color = c.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 }
                 state.error?.let { item { PageBanner(it) } }
                 when {
                     state.loading && state.accounts.isEmpty() -> item { LoadingCard("Loading accounts...") }
+                    state.error != null && state.accounts.isEmpty() -> item {
+                        EmptyCard("Accounts could not be loaded", "Pull down to try again.")
+                    }
                     state.accounts.isEmpty() -> item {
                         EmptyCard("No accounts yet", "Add this client's first account to get started.")
                     }

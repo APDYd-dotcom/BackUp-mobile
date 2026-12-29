@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,14 +73,14 @@ fun PageHeader(
             .clip(RoundedCornerShape(24.dp))
             .background(c.headerBackground)
             .border(1.dp, c.headerBorder, RoundedCornerShape(24.dp))
-            .padding(20.dp)
+            .padding(16.dp)
     ) {
         Eyebrow(eyebrow, c.accent)
         Spacer(Modifier.height(4.dp))
-        Text(title, color = c.text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 30.sp)
+        Text(title, color = c.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 26.sp)
         if (subtitle != null) {
             Spacer(Modifier.height(8.dp))
-            Text(subtitle, color = c.textMuted, fontSize = 14.sp, lineHeight = 22.sp)
+            Text(subtitle, color = c.textMuted, fontSize = 13.sp, lineHeight = 19.sp)
         }
         bottom?.invoke(this)
     }
@@ -100,7 +101,7 @@ fun DarkPageHeader(
             .clip(RoundedCornerShape(24.dp))
             .background(VaultBrush.DarkHeader)
             .border(1.dp, Tw.Indigo400.copy(alpha = 0.15f), RoundedCornerShape(24.dp))
-            .padding(20.dp)
+            .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
             IconTile(icon, background = Tw.Indigo500.copy(alpha = 0.15f), tint = Tw.Indigo300, size = 48.dp)
@@ -108,10 +109,10 @@ fun DarkPageHeader(
             Column(Modifier.weight(1f)) {
                 Eyebrow(eyebrow, Tw.Indigo300)
                 Spacer(Modifier.height(4.dp))
-                Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
+                Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp)
                 if (subtitle != null) {
                     Spacer(Modifier.height(6.dp))
-                    Text(subtitle, color = Tw.Slate400, fontSize = 14.sp, lineHeight = 22.sp)
+                    Text(subtitle, color = Tw.Slate400, fontSize = 13.sp, lineHeight = 19.sp)
                 }
             }
         }
@@ -121,14 +122,14 @@ fun DarkPageHeader(
 
 @Composable
 fun Eyebrow(text: String, color: Color) {
-    Text(text.uppercase(), color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+    Text(text.uppercase(), color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
 }
 
 /** White / slate-900 card with a border (`rounded-2xl border bg-white`). */
 @Composable
 fun VaultCard(
     modifier: Modifier = Modifier,
-    padding: Dp = 20.dp,
+    padding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = LocalPageColors.current
@@ -183,7 +184,7 @@ fun IconTile(icon: ImageVector, background: Color, tint: Color, size: Dp = 44.dp
     IconTile(icon, SolidColor(background), tint, size, corner)
 
 @Composable
-fun Avatar(initial: String, size: Dp = 48.dp, corner: Dp = 16.dp, fontSize: Int = 20) {
+fun Avatar(initial: String, size: Dp = 48.dp, corner: Dp = 16.dp, fontSize: Int = 17) {
     Box(
         Modifier.size(size).clip(RoundedCornerShape(corner)).background(VaultBrush.Avatar),
         contentAlignment = Alignment.Center
@@ -233,7 +234,7 @@ fun PrimaryButton(
                 if (loading && loadingText != null) loadingText else text,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                fontSize = 13.sp
             )
             if (trailingIcon != null && !loading) {
                 Spacer(Modifier.width(8.dp))
@@ -275,7 +276,7 @@ fun SolidButton(
                 Icon(icon, null, tint = contentColor, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
             }
-            Text(text, color = contentColor, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text(text, color = contentColor, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -303,7 +304,7 @@ fun OutlineButton(
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = contentColor, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text(text, color = contentColor, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -335,7 +336,7 @@ fun TextLink(text: String, onClick: () -> Unit, color: Color = Tw.Indigo400, mod
         text,
         color = color,
         fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
+        fontSize = 13.sp,
         modifier = modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(4.dp)
     )
 }
@@ -357,13 +358,13 @@ fun DarkTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
     minLines: Int = 1,
-    textStyle: TextStyle = TextStyle(fontSize = 15.sp),
+    textStyle: TextStyle = TextStyle(fontSize = 14.sp),
     centered: Boolean = false
 ) {
     var visible by remember { mutableStateOf(false) }
     Column(modifier) {
         if (label != null) {
-            Text(label, color = Tw.Slate300, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = Tw.Slate300, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
         }
         OutlinedTextField(
@@ -445,7 +446,7 @@ fun CodeField(
         },
         placeholder = placeholder,
         keyboardType = if (digitsOnly) KeyboardType.NumberPassword else KeyboardType.Ascii,
-        textStyle = TextStyle(fontSize = 18.sp, letterSpacing = 6.sp, fontWeight = FontWeight.SemiBold),
+        textStyle = TextStyle(fontSize = 16.sp, letterSpacing = 6.sp, fontWeight = FontWeight.SemiBold),
         centered = true,
         modifier = modifier
     )
@@ -470,16 +471,16 @@ fun PageTextField(
     var visible by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth()) {
         Row {
-            Text(label, color = if (c.isDark) Tw.Slate300 else Tw.Slate700, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            if (required) Text(" *", color = Tw.Rose500, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            if (optional) Text(" (optional)", color = Tw.Slate400, fontSize = 14.sp)
+            Text(label, color = if (c.isDark) Tw.Slate300 else Tw.Slate700, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (required) Text(" *", color = Tw.Rose500, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (optional) Text(" (optional)", color = Tw.Slate400, fontSize = 13.sp)
         }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder, color = Tw.Slate400, fontSize = 14.sp) },
+            placeholder = { Text(placeholder, color = Tw.Slate400, fontSize = 13.sp) },
             singleLine = minLines == 1,
             minLines = minLines,
             textStyle = TextStyle(
@@ -535,7 +536,7 @@ fun Banner(text: String, kind: BannerKind = BannerKind.Error, dark: Boolean = tr
     Text(
         text,
         color = fg,
-        fontSize = 14.sp,
+        fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = modifier
             .fillMaxWidth()
@@ -556,7 +557,7 @@ fun StatusPill(text: String, on: Boolean) {
     Text(
         text,
         color = if (on) Tw.Emerald300 else Tw.Slate400,
-        fontSize = 12.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .clip(CircleShape)
@@ -566,13 +567,15 @@ fun StatusPill(text: String, on: Boolean) {
 }
 
 @Composable
-fun Badge(text: String, background: Color, foreground: Color) {
+fun Badge(text: String, background: Color, foreground: Color, modifier: Modifier = Modifier) {
     Text(
         text,
         color = foreground,
-        fontSize = 12.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(CircleShape).background(background).padding(horizontal = 10.dp, vertical = 4.dp)
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.clip(CircleShape).background(background).padding(horizontal = 10.dp, vertical = 4.dp)
     )
 }
 
@@ -604,9 +607,9 @@ fun EmptyCard(title: String, body: String, icon: ImageVector = VaultIcons.Lock) 
                 corner = 16.dp
             )
             Spacer(Modifier.height(16.dp))
-            Text(title, color = c.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
+            Text(title, color = c.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
-            Text(body, color = c.textSubtle, fontSize = 14.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
+            Text(body, color = c.textSubtle, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center)
         }
     }
 }
@@ -635,8 +638,8 @@ fun DarkDialog(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            if (description != null) Text(description, color = Tw.Slate400, fontSize = 14.sp, lineHeight = 21.sp)
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            if (description != null) Text(description, color = Tw.Slate400, fontSize = 13.sp, lineHeight = 18.sp)
             content()
         }
     }
@@ -672,7 +675,7 @@ fun HeaderDialog(
                     Icon(icon, null, tint = accent, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(title, color = accent, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                Text(title, color = accent, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f))
                 IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
                     Icon(VaultIcons.Close, "Close", tint = accent.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
                 }
@@ -742,7 +745,7 @@ fun DataUrlImage(dataUrl: String, contentDescription: String, modifier: Modifier
             modifier = modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(12.dp)
         )
     } else {
-        Text("QR code unavailable: use the manual key.", color = Tw.Slate400, fontSize = 13.sp)
+        Text("QR code unavailable: use the manual key.", color = Tw.Slate400, fontSize = 12.sp)
     }
 }
 
@@ -755,7 +758,7 @@ fun TotpEnrollment(qrCodeDataUrl: String, manualKey: String) {
         Text(
             "Manual key: $manualKey",
             color = Tw.Slate300,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Tw.Slate800).padding(12.dp)
@@ -769,7 +772,7 @@ fun BackupCodesCard(codes: List<String>) {
     DarkCard(border = Tw.Amber500.copy(alpha = 0.3f), background = Tw.Amber500.copy(alpha = 0.1f)) {
         Text("Save these backup codes now", color = Tw.Amber200, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text("They are shown once and cannot be retrieved again.", color = Tw.Amber200.copy(alpha = 0.7f), fontSize = 14.sp)
+        Text("They are shown once and cannot be retrieved again.", color = Tw.Amber200.copy(alpha = 0.7f), fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
         codes.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
@@ -778,7 +781,7 @@ fun BackupCodesCard(codes: List<String>) {
                         code,
                         color = Color.White,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Tw.Slate950)
                             .padding(vertical = 8.dp)

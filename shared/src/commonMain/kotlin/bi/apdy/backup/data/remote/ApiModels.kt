@@ -42,7 +42,18 @@ class ApiException(
     val status: Int,
     override val message: String,
     val code: String? = null
-) : Exception(message)
+) : Exception(message) {
+    /** The auth middleware rejected the bearer token itself (expired, revoked or missing). */
+    val isSessionExpired: Boolean
+        get() = (status == 401 || status == 403) && message.trim().lowercase() in sessionExpiredMessages
+
+    private companion object {
+        val sessionExpiredMessages = setOf(
+            "unauthorized", "invalid token", "access denied", "invalid session",
+            "a signed-in session is required", "authentication required", "jwt expired", "token expired"
+        )
+    }
+}
 
 @Serializable
 data class MessageResult(val message: String = "")

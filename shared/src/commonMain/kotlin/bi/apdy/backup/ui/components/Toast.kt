@@ -85,7 +85,7 @@ fun ToastHost(state: ToastState, modifier: Modifier = Modifier) {
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(shown.message, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(shown.message, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
         }
     }

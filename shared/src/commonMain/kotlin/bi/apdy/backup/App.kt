@@ -1,6 +1,8 @@
 package bi.apdy.backup
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -59,6 +61,10 @@ fun App() {
     val securityRepository = remember { SecurityRepository(apiClient) }
     val adminRepository = remember { AdminRepository(apiClient) }
     val authViewModel = remember { AuthViewModel(authRepository) }
+    DisposableEffect(apiClient, authViewModel) {
+        apiClient.onSessionExpired = { authViewModel.onSessionExpired() }
+        onDispose { apiClient.onSessionExpired = null }
+    }
     val toast = remember { ToastState() }
 
     val user by authViewModel.session.collectAsState()
@@ -125,6 +131,7 @@ private fun SignedInApp(
                 VaultTopBar(
                     user = user,
                     onBack = client?.let { { client = null } },
+                    insetStatusBar = !isImpersonating,
                     onLogout = authViewModel::logout
                 )
             }
@@ -158,55 +165,117 @@ private fun SignedInApp(
     }
 }
 
-/** Sticky navbar: gradient logo tile, "Vault", user name/role, avatar and sign-out. */
+private fun roleLabel(user: User): String = when {
+    user.isSuperAdmin -> "Super Admin"
+    user.isAdmin -> "Admin"
+    else -> "Client"
+}
+
+/** Compact navbar: logo, "Vault" with the workspace role, and an avatar that opens the account menu. */
 @Composable
-private fun VaultTopBar(user: User, onBack: (() -> Unit)?, onLogout: () -> Unit) {
+private fun VaultTopBar(user: User, onBack: (() -> Unit)?, insetStatusBar: Boolean, onLogout: () -> Unit) {
     val c = LocalPageColors.current
-    Column(Modifier.background(c.navBar).statusBarsPadding()) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Column(Modifier.background(c.navBar).then(if (insetStatusBar) Modifier.statusBarsPadding() else Modifier)) {
         Row(
-            Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(VaultIcons.ChevronLeft, "Back", tint = c.text, modifier = Modifier.size(22.dp))
+                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                    Icon(VaultIcons.ChevronLeft, "Back", tint = c.text, modifier = Modifier.size(20.dp))
                 }
-            } else {
                 Spacer(Modifier.width(4.dp))
-                IconTile(VaultIcons.Lock, VaultBrush.NavLogo, size = 32.dp, corner = 8.dp)
+            } else {
+                Spacer(Modifier.width(8.dp))
+                IconTile(VaultIcons.Lock, VaultBrush.NavLogo, size = 34.dp, corner = 10.dp)
                 Spacer(Modifier.width(10.dp))
             }
-            Text("Vault", color = c.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 150.dp)) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    user.name.ifBlank { user.email },
+                    if (onBack != null) "Client vault" else "Vault",
                     color = c.text,
-                    fontSize = 13.sp,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "${roleLabel(user)} workspace",
+                    color = if (c.isDark) Tw.Indigo300 else Tw.Indigo600,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    user.role.uppercase(),
-                    color = if (c.isDark) Tw.Indigo400 else Tw.Indigo600,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
             }
-            Spacer(Modifier.width(10.dp))
-            Box(
-                Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(if (c.isDark) Tw.Indigo950 else Tw.Indigo100)
-                    .border(1.dp, if (c.isDark) Tw.Indigo700 else Tw.Indigo200, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(user.initial, color = if (c.isDark) Tw.Indigo300 else Tw.Indigo700, fontWeight = FontWeight.Bold)
-            }
-            IconButton(onClick = onLogout) {
-                Icon(VaultIcons.Logout, "Sign out", tint = Tw.Slate400, modifier = Modifier.size(20.dp))
+            Box {
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (c.isDark) Tw.Slate800 else Tw.Slate100)
+                        .clickable { menuOpen = true }
+                        .padding(start = 4.dp, top = 4.dp, bottom = 4.dp, end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(30.dp).clip(CircleShape).background(VaultBrush.Avatar),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(user.initial, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        user.name.ifBlank { user.email }.substringBefore(' '),
+                        color = c.text,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 96.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(VaultIcons.ChevronDown, null, tint = c.textSubtle, modifier = Modifier.size(14.dp))
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    containerColor = c.card,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, c.cardBorder)
+                ) {
+                    Row(
+                        Modifier.widthIn(min = 220.dp, max = 280.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Avatar(user.initial, size = 40.dp, corner = 12.dp, fontSize = 15)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f, fill = false)) {
+                            Text(
+                                user.name.ifBlank { "Signed in" },
+                                color = c.text,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(user.email, color = c.textSubtle, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(6.dp))
+                            Badge(
+                                roleLabel(user),
+                                background = Tw.Indigo500.copy(alpha = if (c.isDark) 0.2f else 0.1f),
+                                foreground = if (c.isDark) Tw.Indigo300 else Tw.Indigo700
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = c.divider, modifier = Modifier.padding(vertical = 4.dp))
+                    DropdownMenuItem(
+                        text = { Text("Sign out", color = Tw.Red500, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) },
+                        leadingIcon = { Icon(VaultIcons.Logout, null, tint = Tw.Red500, modifier = Modifier.size(18.dp)) },
+                        onClick = { menuOpen = false; onLogout() }
+                    )
+                }
             }
         }
         HorizontalDivider(color = if (c.isDark) Tw.Slate800 else Tw.Slate200)
@@ -224,7 +293,7 @@ private fun VaultBottomBar(tabs: List<Tab>, selected: Tab, onSelect: (Tab) -> Un
                     selected = t == selected,
                     onClick = { onSelect(t) },
                     icon = { Icon(t.icon, contentDescription = null, modifier = Modifier.size(22.dp)) },
-                    label = { Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+                    label = { Text(t.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = if (c.isDark) Tw.Indigo300 else Tw.Indigo600,
                         selectedTextColor = if (c.isDark) Tw.Indigo300 else Tw.Indigo600,
@@ -246,27 +315,28 @@ private fun ImpersonationBanner(user: User, onReturn: () -> Unit) {
             .fillMaxWidth()
             .background(Color(0xFF181E2C))
             .statusBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(VaultIcons.Eye, null, tint = Tw.Slate300, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(
-            "Viewing as ${user.name}",
+            "Viewing as ${user.name.ifBlank { user.email }}",
             color = Tw.Slate100,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        Spacer(Modifier.width(8.dp))
         OutlineButton(
-            "Return to Super Admin",
+            "Return",
             onClick = onReturn,
             borderColor = Color.White.copy(alpha = 0.15f),
             contentColor = Tw.Slate100,
             background = Color.White.copy(alpha = 0.1f),
-            height = 32.dp
+            height = 30.dp
         )
     }
 }

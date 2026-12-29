@@ -2,6 +2,7 @@ package bi.apdy.backup.data.remote
 
 import io.ktor.client.*
 import io.ktor.client.call.*
+import io.ktor.client.plugins.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.logging.*
 import io.ktor.client.request.*
@@ -21,6 +22,9 @@ class VaultApiClient(
 ) {
     var authToken: String? = null
 
+    /** Called when the server rejects the stored session token, so the app can return to sign-in. */
+    var onSessionExpired: (() -> Unit)? = null
+
     val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -29,6 +33,11 @@ class VaultApiClient(
 
     val client = HttpClient {
         expectSuccess = false
+        install(HttpTimeout) {
+            connectTimeoutMillis = 20_000
+            socketTimeoutMillis = 30_000
+            requestTimeoutMillis = 45_000
+        }
         install(ContentNegotiation) {
             json(json)
         }
@@ -71,7 +80,13 @@ class VaultApiClient(
     }
 
     suspend inline fun <reified T> handle(response: HttpResponse): T {
-        if (!response.status.isSuccess()) throw parseError(response)
+        if (!response.status.isSuccess()) {
+            val error = parseError(response)
+            if (error.isSessionExpired && response.request.headers.contains(HttpHeaders.Authorization)) {
+                onSessionExpired?.invoke()
+            }
+            throw error
+        }
         return response.body()
     }
 

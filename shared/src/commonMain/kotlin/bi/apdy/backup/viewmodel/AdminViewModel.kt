@@ -1,5 +1,7 @@
 package bi.apdy.backup.viewmodel
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import bi.apdy.backup.data.remote.*
@@ -56,7 +58,7 @@ class AdminViewModel(
                 val list = io { repository.getUsers() }
                 _users.update { it.copy(loading = false, users = list) }
             } catch (e: Exception) {
-                _users.update { it.copy(loading = false, error = e.message ?: "Failed to load users") }
+                _users.update { it.copy(loading = false, error = e.toUserMessage("Failed to load users")) }
             }
         }
     }
@@ -109,7 +111,7 @@ class AdminViewModel(
                 }
             } catch (e: Exception) {
                 _center.update {
-                    it.copy(loading = false, refreshing = false, error = e.message ?: "Could not load security data.")
+                    it.copy(loading = false, refreshing = false, error = e.toUserMessage("Could not load security data."))
                 }
             }
         }
@@ -123,7 +125,7 @@ class AdminViewModel(
                 val audit = io { repository.getAuditLog(_center.value.auditFilter) }
                 _center.update { it.copy(audit = audit) }
             } catch (e: Exception) {
-                _center.update { it.copy(error = e.message ?: "Could not load the audit log.") }
+                _center.update { it.copy(error = e.toUserMessage("Could not load the audit log.")) }
             }
         }
     }
@@ -138,7 +140,7 @@ class AdminViewModel(
                 }
                 loadSecurityCenter(quiet = true)
             } catch (e: Exception) {
-                _center.update { it.copy(decidingId = null, error = e.message ?: "Could not record this decision.") }
+                _center.update { it.copy(decidingId = null, error = e.toUserMessage("Could not record this decision.")) }
             }
         }
     }
@@ -154,7 +156,7 @@ class AdminViewModel(
                     })
                 }
             } catch (e: Exception) {
-                _center.update { it.copy(error = e.message ?: "Could not update notification.") }
+                _center.update { it.copy(error = e.toUserMessage("Could not update notification.")) }
             }
         }
     }

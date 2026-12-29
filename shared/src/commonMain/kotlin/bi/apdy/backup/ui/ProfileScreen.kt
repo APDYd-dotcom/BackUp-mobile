@@ -1,5 +1,7 @@
 package bi.apdy.backup.ui
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,8 +37,8 @@ fun ProfileScreen(user: User, securityViewModel: SecurityViewModel, onLogout: ()
                     Column(Modifier.weight(1f)) {
                         Eyebrow(if (user.isSuperAdmin) "Super Admin profile" else "Admin profile", Tw.Indigo300)
                         Spacer(Modifier.height(4.dp))
-                        Text(user.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text(user.email, color = Tw.Slate400, fontSize = 14.sp)
+                        Text(user.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(user.email, color = Tw.Slate400, fontSize = 13.sp)
                     }
                 }
             }
@@ -97,7 +99,7 @@ private fun ChangePasswordSection(vm: SecurityViewModel) {
                                 message = it
                                 current = ""; new = ""; confirm = ""
                             }
-                            .onFailure { error = it.message ?: "Could not change password" }
+                            .onFailure { error = it.toUserMessage("Could not change password") }
                         saving = false
                     }
                 }
@@ -156,7 +158,7 @@ private fun MasterKeySection(vm: SecurityViewModel, configured: Boolean?) {
                                 message = it
                                 password = ""; currentKey = ""; newKey = ""; confirm = ""
                             }
-                            .onFailure { error = it.message ?: "Could not save the master key" }
+                            .onFailure { error = it.toUserMessage("Could not save the master key") }
                         saving = false
                     }
                 }
@@ -186,7 +188,7 @@ private fun AuthenticatorSection(vm: SecurityViewModel, totpEnabled: Boolean) {
             busy = true
             error = null
             message = null
-            block().onSuccess(onSuccess).onFailure { error = it.message ?: defaultError }
+            block().onSuccess(onSuccess).onFailure { error = it.toUserMessage(defaultError) }
             busy = false
         }
     }
@@ -245,7 +247,7 @@ private fun AuthenticatorSection(vm: SecurityViewModel, totpEnabled: Boolean) {
                     if (mode == TotpMode.Reconfigure) "Confirm your identity to replace the authenticator."
                     else "Confirm your identity to remove the authenticator. Email 2FA stays on if configured.",
                     color = Tw.Slate400,
-                    fontSize = 14.sp
+                    fontSize = 13.sp
                 )
                 Spacer(Modifier.height(12.dp))
                 DarkTextField(password, { password = it }, placeholder = "Account password", isPassword = true)
@@ -288,6 +290,6 @@ private fun SectionTitle(title: String, subtitle: String) {
     Column(Modifier.padding(bottom = 14.dp)) {
         Text(title, color = Color.White, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text(subtitle, color = Tw.Slate400, fontSize = 13.sp)
+        Text(subtitle, color = Tw.Slate400, fontSize = 12.sp)
     }
 }

@@ -50,7 +50,7 @@ fun SignInScreen(authViewModel: AuthViewModel) {
             HeroCard()
             Spacer(Modifier.height(32.dp))
 
-            Text("WELCOME BACK", color = Tw.Indigo400, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("WELCOME BACK", color = Tw.Indigo400, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
                 when (step) {
@@ -59,8 +59,8 @@ fun SignInScreen(authViewModel: AuthViewModel) {
                     else -> "Sign in to your account"
                 },
                 color = Color.White,
-                fontSize = 30.sp,
-                lineHeight = 36.sp,
+                fontSize = 24.sp,
+                lineHeight = 30.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(10.dp))
@@ -71,8 +71,8 @@ fun SignInScreen(authViewModel: AuthViewModel) {
                     else -> "Enter your credentials to access your vault."
                 },
                 color = Tw.Slate400,
-                fontSize = 14.sp,
-                lineHeight = 22.sp
+                fontSize = 13.sp,
+                lineHeight = 19.sp
             )
             Spacer(Modifier.height(28.dp))
 
@@ -124,17 +124,17 @@ private fun HeroCard() {
                     Icon(VaultIcons.Shield, null, tint = Color.White, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(12.dp))
-                Text("Vault", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("Vault", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
             Spacer(Modifier.height(28.dp))
-            Text("Your credentials,", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
-            Text("protected.", color = Tw.Blue300, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+            Text("Your credentials,", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
+            Text("protected.", color = Tw.Blue300, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
             Spacer(Modifier.height(12.dp))
             Text(
                 "Accounts, passwords, and backup codes stay organized in one place.",
                 color = Color(0xBFDBEAFE),
-                fontSize = 14.sp,
-                lineHeight = 22.sp
+                fontSize = 13.sp,
+                lineHeight = 19.sp
             )
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -145,7 +145,7 @@ private fun HeroCard() {
                     Icon(VaultIcons.Check, null, tint = Tw.Emerald300, modifier = Modifier.size(12.dp))
                 }
                 Spacer(Modifier.width(10.dp))
-                Text("End-to-end protected access", color = Color(0xE6DBEAFE), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("End-to-end protected access", color = Color(0xE6DBEAFE), fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -186,7 +186,7 @@ private fun PasswordStep(vm: AuthViewModel, loading: Boolean) {
         Text(
             "Need access? Accounts are created by your administrator.",
             color = Tw.Slate400,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
@@ -215,12 +215,12 @@ private fun SetupStep(vm: AuthViewModel, step: LoginStep.Setup, loading: Boolean
     var code by remember(step.totpSetup, step.emailCodeSent) { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Set up two-factor authentication", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Set up two-factor authentication", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Text(
             "Configure an authenticator app or email verification before continuing.",
             color = Tw.Slate400,
-            fontSize = 14.sp,
-            lineHeight = 22.sp
+            fontSize = 13.sp,
+            lineHeight = 19.sp
         )
         if (step.totpSetup == null) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -265,7 +265,7 @@ private fun SetupStep(vm: AuthViewModel, step: LoginStep.Setup, loading: Boolean
 private fun TwoFactorStep(vm: AuthViewModel, step: LoginStep.TwoFactor, loading: Boolean) {
     var code by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Two-factor verification", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Two-factor verification", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Text(
             when {
                 step.emailEnabled && step.totpEnabled -> "Enter an email or authenticator code, or a backup code."
@@ -273,7 +273,7 @@ private fun TwoFactorStep(vm: AuthViewModel, step: LoginStep.TwoFactor, loading:
                 else -> "Enter a code from your authenticator app, or a backup code."
             },
             color = Tw.Slate400,
-            fontSize = 14.sp
+            fontSize = 13.sp
         )
         if (step.emailEnabled) {
             TextLink("Send email code", onClick = vm::sendLoginEmailCode)
@@ -293,7 +293,7 @@ private fun MasterKeyStep(vm: AuthViewModel, step: LoginStep.MasterKey, loading:
             Text(
                 if (step.setupRequired) "Create your master key" else "Enter your master key",
                 color = Color.White,
-                fontSize = 20.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
@@ -304,8 +304,8 @@ private fun MasterKeyStep(vm: AuthViewModel, step: LoginStep.MasterKey, loading:
                     "Your password and two-factor code are verified. Enter your master key to finish signing in."
                 },
                 color = Tw.Slate400,
-                fontSize = 14.sp,
-                lineHeight = 22.sp
+                fontSize = 13.sp,
+                lineHeight = 19.sp
             )
         }
         DarkTextField(
@@ -344,8 +344,8 @@ private fun WaitingStep(vm: AuthViewModel, step: LoginStep.WaitingForApproval) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text("Waiting for approval", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("Share this number with the approver.", color = Tw.Slate400, fontSize = 14.sp)
+        Text("Waiting for approval", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("Share this number with the approver.", color = Tw.Slate400, fontSize = 13.sp)
         Box(
             Modifier
                 .size(112.dp)
@@ -354,11 +354,11 @@ private fun WaitingStep(vm: AuthViewModel, step: LoginStep.WaitingForApproval) {
                 .border(1.dp, Tw.Indigo400.copy(alpha = 0.3f), RoundedCornerShape(24.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text(step.userNumber?.toString() ?: "—", color = Tw.Indigo300, fontSize = 48.sp, fontWeight = FontWeight.Black)
+            Text(step.userNumber?.toString() ?: "—", color = Tw.Indigo300, fontSize = 40.sp, fontWeight = FontWeight.Black)
         }
         Row {
-            Text("Expires in ", color = Tw.Slate400, fontSize = 14.sp)
-            Text("${step.remainingSeconds}s", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("Expires in ", color = Tw.Slate400, fontSize = 13.sp)
+            Text("${step.remainingSeconds}s", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         val fraction = (step.remainingSeconds.toFloat() / step.totalSeconds).coerceIn(0f, 1f)
         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Tw.Slate800)) {

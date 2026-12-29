@@ -92,6 +92,7 @@ object VaultIcons {
     val Close by lazy { icon("Close", "M6 18L18 6M6 6l12 12") }
     val ArrowRight by lazy { icon("ArrowRight", "M14 5l7 7m0 0l-7 7m7-7H3") }
     val ChevronLeft by lazy { icon("ChevronLeft", "M15 19l-7-7 7-7") }
+    val ChevronDown by lazy { icon("ChevronDown", "M19 9l-7 7-7-7") }
     val Search by lazy { icon("Search", "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z") }
     val Refresh by lazy {
         icon(

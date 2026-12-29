@@ -81,7 +81,7 @@ fun SecurityCenterScreen(adminViewModel: AdminViewModel) {
                                 IconTile(VaultIcons.Check, Tw.Emerald400.copy(alpha = 0.1f), Tw.Emerald300)
                                 Spacer(Modifier.height(12.dp))
                                 Text("You’re all caught up", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Text("No sign-ins are waiting for approval.", color = Tw.Slate400, fontSize = 14.sp)
+                                Text("No sign-ins are waiting for approval.", color = Tw.Slate400, fontSize = 13.sp)
                             }
                         }
                     }
@@ -97,7 +97,7 @@ fun SecurityCenterScreen(adminViewModel: AdminViewModel) {
 
                 item { SectionHeading("Notifications", "${state.unreadCount} unread") }
                 if (!state.loading && state.notifications.isEmpty()) {
-                    item { Text("No notifications yet.", color = Tw.Slate400, fontSize = 14.sp) }
+                    item { Text("No notifications yet.", color = Tw.Slate400, fontSize = 13.sp) }
                 }
                 items(state.notifications.take(30), key = { "notification-${it.id}" }) { n ->
                     NotificationRow(n) { adminViewModel.markRead(n) }
@@ -119,7 +119,7 @@ fun SecurityCenterScreen(adminViewModel: AdminViewModel) {
                     }
                 }
                 if (!state.loading && state.audit.isEmpty()) {
-                    item { Text("No matching audit events.", color = Tw.Slate400, fontSize = 14.sp) }
+                    item { Text("No matching audit events.", color = Tw.Slate400, fontSize = 13.sp) }
                 }
                 items(state.audit.take(100), key = { "audit-${it.id}" }) { AuditRow(it) }
                 item { Spacer(Modifier.height(8.dp)) }
@@ -139,16 +139,16 @@ private fun SummaryCard(icon: ImageVector, label: String, value: Int, accent: Co
     ) {
         IconTile(icon, accent.copy(alpha = 0.12f), accent, size = 36.dp, corner = 10.dp)
         Spacer(Modifier.height(10.dp))
-        Text(value.toString(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = Tw.Slate400, fontSize = 13.sp)
+        Text(value.toString(), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Tw.Slate400, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun SectionHeading(title: String, subtitle: String) {
     Column(Modifier.padding(top = 4.dp)) {
-        Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = Tw.Slate400, fontSize = 13.sp)
+        Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = Tw.Slate400, fontSize = 12.sp)
     }
 }
 
@@ -174,7 +174,7 @@ private fun ApprovalCard(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(approval.userName ?: "Unknown user", color = Color.White, fontWeight = FontWeight.Bold)
-                Text(approval.userEmail.orEmpty(), color = Tw.Slate400, fontSize = 13.sp)
+                Text(approval.userEmail.orEmpty(), color = Tw.Slate400, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -183,7 +183,7 @@ private fun ApprovalCard(
         approval.location?.let { DetailLine("Location", it) }
         approval.userAgent?.let { DetailLine("Device", it, maxLines = 2) }
         Spacer(Modifier.height(14.dp))
-        Text("Select the number shown on their screen", color = Tw.Slate300, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text("Select the number shown on their screen", color = Tw.Slate300, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             approval.numbers.forEach { number ->
@@ -197,7 +197,7 @@ private fun ApprovalCard(
                         .clickable(enabled = !deciding) { onApprove(number) },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(number.toString(), color = Tw.Indigo300, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    Text(number.toString(), color = Tw.Indigo300, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -216,8 +216,8 @@ private fun ApprovalCard(
 @Composable
 private fun DetailLine(label: String, value: String, maxLines: Int = 1) {
     Row(Modifier.padding(vertical = 2.dp)) {
-        Text(label, color = Tw.Slate500, fontSize = 12.sp, modifier = Modifier.width(88.dp))
-        Text(value, color = Tw.Slate300, fontSize = 12.sp, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        Text(label, color = Tw.Slate500, fontSize = 11.sp, modifier = Modifier.width(88.dp))
+        Text(value, color = Tw.Slate300, fontSize = 11.sp, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -240,13 +240,13 @@ private fun NotificationRow(notification: VaultNotification, onRead: () -> Unit)
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(notification.title ?: notification.type ?: "Notification", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            notification.message?.let { Text(it, color = Tw.Slate400, fontSize = 13.sp, lineHeight = 19.sp) }
+            Text(notification.title ?: notification.type ?: "Notification", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            notification.message?.let { Text(it, color = Tw.Slate400, fontSize = 12.sp, lineHeight = 17.sp) }
             Spacer(Modifier.height(4.dp))
             Text(
                 formatTimestamp(notification.createdAt) + if (unread) " · Tap to mark read" else "",
                 color = Tw.Slate500,
-                fontSize = 11.sp
+                fontSize = 10.sp
             )
         }
     }
@@ -268,7 +268,7 @@ private fun AuditRow(event: AuditEvent) {
                 event.action,
                 color = Color.White,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -286,8 +286,8 @@ private fun AuditRow(event: AuditEvent) {
             listOfNotNull(event.userName ?: event.userEmail, event.resourceType?.let { "$it ${event.resourceId.orEmpty()}" })
                 .joinToString(" · ").ifBlank { "System" },
             color = Tw.Slate400,
-            fontSize = 12.sp
+            fontSize = 11.sp
         )
-        Text(formatTimestamp(event.createdAt), color = Tw.Slate500, fontSize = 11.sp)
+        Text(formatTimestamp(event.createdAt), color = Tw.Slate500, fontSize = 10.sp)
     }
 }

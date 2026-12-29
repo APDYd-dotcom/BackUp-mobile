@@ -1,5 +1,7 @@
 package bi.apdy.backup.viewmodel
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import bi.apdy.backup.data.remote.*
@@ -42,7 +44,7 @@ class SecurityViewModel(
                 val masterKey = if (isSuperAdmin) runCatching { io { repository.getMasterKeyStatus() }.configured }.getOrNull() else null
                 _uiState.update { it.copy(loading = false, status = status, masterKeyConfigured = masterKey) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(loading = false, error = e.message ?: "Could not load security settings") }
+                _uiState.update { it.copy(loading = false, error = e.toUserMessage("Could not load security settings")) }
             }
         }
     }

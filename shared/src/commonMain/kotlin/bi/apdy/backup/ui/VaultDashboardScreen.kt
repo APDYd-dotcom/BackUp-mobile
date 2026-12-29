@@ -86,10 +86,10 @@ fun VaultDashboardScreen(vaultViewModel: VaultViewModel, user: User) {
 
 /** Count tile shown in page headers (`rounded-2xl border bg-white/80`). */
 @Composable
-fun CountChip(count: Int, title: String, subtitle: String) {
+fun CountChip(count: Int, title: String, subtitle: String, modifier: Modifier = Modifier) {
     val c = LocalPageColors.current
     Row(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(16.dp))
             .background(if (c.isDark) Tw.Slate950.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.8f))
             .border(1.dp, if (c.isDark) Tw.Slate700 else Tw.Indigo100, RoundedCornerShape(16.dp))
@@ -100,12 +100,12 @@ fun CountChip(count: Int, title: String, subtitle: String) {
             Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Tw.Indigo500.copy(alpha = 0.1f)),
             contentAlignment = Alignment.Center
         ) {
-            Text(count.toString(), color = c.accent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(count.toString(), color = c.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(title, color = c.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(subtitle, color = c.textSubtle, fontSize = 12.sp)
+            Text(title, color = c.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(subtitle, color = c.textSubtle, fontSize = 11.sp)
         }
     }
 }
@@ -117,7 +117,7 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("Search platform, username, or client", color = Tw.Slate400, fontSize = 14.sp) },
+        placeholder = { Text("Search platform, username, or client", color = Tw.Slate400, fontSize = 13.sp) },
         leadingIcon = { Icon(VaultIcons.Search, null, tint = Tw.Slate400, modifier = Modifier.size(18.dp)) },
         trailingIcon = if (query.isNotEmpty()) {
             {
@@ -128,7 +128,7 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         } else null,
         singleLine = true,
         shape = RoundedCornerShape(14.dp),
-        textStyle = TextStyle(color = c.text, fontSize = 15.sp),
+        textStyle = TextStyle(color = c.text, fontSize = 14.sp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = c.card,
             unfocusedContainerColor = c.card,

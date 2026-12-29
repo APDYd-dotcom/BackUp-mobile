@@ -1,5 +1,7 @@
 package bi.apdy.backup.ui
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,6 +97,9 @@ fun AdminUsersScreen(
 
                 when {
                     state.loading && state.users.isEmpty() -> item { LoadingCard("Loading users...") }
+                    state.error != null && state.users.isEmpty() -> item {
+                        EmptyCard("Users could not be loaded", "Pull down to try again.", VaultIcons.Users)
+                    }
                     state.users.isEmpty() -> item {
                         EmptyCard("No users yet", "Create your first user to get started.", VaultIcons.Users)
                     }
@@ -107,7 +112,7 @@ fun AdminUsersScreen(
                             onManage = { onManageAccounts(u) },
                             onImpersonate = {
                                 scope.launch {
-                                    onImpersonate(u).onFailure { toast.error(it.message ?: "Failed to impersonate") }
+                                    onImpersonate(u).onFailure { toast.error(it.toUserMessage("Failed to impersonate")) }
                                 }
                             },
                             onUpdatePassword = { updateFor = u },
@@ -178,8 +183,8 @@ private fun StatTile(value: Int, label: String, modifier: Modifier) {
             .background(if (c.isDark) Tw.Slate950.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.7f))
             .padding(12.dp)
     ) {
-        Text(value.toString(), color = c.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = c.textSubtle, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text(value.toString(), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = c.textSubtle, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -215,8 +220,8 @@ private fun UserCard(
             )
         }
         Spacer(Modifier.height(14.dp))
-        Text(user.name, color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(user.email, color = c.textSubtle, fontSize = 14.sp)
+        Text(user.name, color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(user.email, color = c.textSubtle, fontSize = 13.sp)
 
         if (user.hasStoredPassword) {
             Spacer(Modifier.height(14.dp))
@@ -232,7 +237,7 @@ private fun UserCard(
                     Text(
                         "ADMIN PASSWORD",
                         color = Tw.Slate500,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         letterSpacing = 1.sp,
                         modifier = Modifier.weight(1f)
                     )
@@ -246,12 +251,12 @@ private fun UserCard(
                     }
                 }
                 if (revealedPassword != null) {
-                    Text(revealedPassword, color = c.text, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+                    Text(revealedPassword, color = c.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
                 } else {
                     Text(
                         "Verify master key to reveal",
                         color = c.accent,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         modifier = Modifier.clickable(onClick = onReveal)
                     )
                 }
@@ -308,13 +313,13 @@ private fun CreateUserForm(
     var saving by remember { mutableStateOf(false) }
 
     VaultCard {
-        Text("Create user", color = c.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Create user", color = c.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Spacer(Modifier.height(4.dp))
         Text(
             if (viewer.isSuperAdmin) "Create a client or an Admin. Public registration is disabled."
             else "Create a client account managed by you.",
             color = c.textSubtle,
-            fontSize = 14.sp
+            fontSize = 13.sp
         )
         Spacer(Modifier.height(16.dp))
         error?.let { PageBanner(it); Spacer(Modifier.height(12.dp)) }
@@ -333,7 +338,7 @@ private fun CreateUserForm(
         )
         if (viewer.isSuperAdmin) {
             Spacer(Modifier.height(12.dp))
-            Text("Role", color = if (c.isDark) Tw.Slate300 else Tw.Slate700, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("Role", color = if (c.isDark) Tw.Slate300 else Tw.Slate700, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("user" to "Client", "admin" to "Admin").forEach { (value, label) ->
@@ -361,7 +366,7 @@ private fun CreateUserForm(
                         saving = true
                         error = null
                         onCreate(name, email, password, if (viewer.isSuperAdmin) role else "user")
-                            .onFailure { error = it.message ?: "Could not create user" }
+                            .onFailure { error = it.toUserMessage("Could not create user") }
                         saving = false
                     }
                 }
@@ -391,7 +396,7 @@ fun SecretPromptDialog(
     var busy by remember { mutableStateOf(false) }
 
     HeaderDialog(title = title, accent = accent, icon = icon, onDismiss = onDismiss) {
-        Text(description, color = c.textMuted, fontSize = 14.sp, lineHeight = 21.sp)
+        Text(description, color = c.textMuted, fontSize = 13.sp, lineHeight = 18.sp)
         error?.let { PageBanner(it) }
         PageTextField(label ?: placeholder, value, { value = it.take(72) }, placeholder = placeholder, isPassword = true)
         DialogButtons(
@@ -405,7 +410,7 @@ fun SecretPromptDialog(
                 scope.launch {
                     busy = true
                     error = null
-                    onConfirm(value).onFailure { error = it.message ?: "Verification failed" }
+                    onConfirm(value).onFailure { error = it.toUserMessage("Verification failed") }
                     busy = false
                 }
             }

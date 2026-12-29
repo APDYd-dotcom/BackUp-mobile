@@ -10,6 +10,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 /** Tailwind colors used by the Vault web app, so both clients share one look. */
 object Tw {
@@ -160,7 +162,13 @@ fun VaultTheme(content: @Composable () -> Unit) {
             error = Tw.Red600
         )
     }
-    CompositionLocalProvider(LocalPageColors provides if (dark) DarkPage else LightPage) {
+    // Respect the system font size, but cap very large settings so headers and buttons keep their layout.
+    val density = LocalDensity.current
+    val cappedDensity = Density(density.density, fontScale = density.fontScale.coerceAtMost(1.15f))
+    CompositionLocalProvider(
+        LocalPageColors provides if (dark) DarkPage else LightPage,
+        LocalDensity provides cappedDensity
+    ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

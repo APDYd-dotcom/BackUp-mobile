@@ -1,5 +1,7 @@
 package bi.apdy.backup.viewmodel
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import bi.apdy.backup.data.remote.ApiException
@@ -74,7 +76,7 @@ class AuthViewModel(
             try {
                 _session.value = withContext(Dispatchers.Default) { authRepository.refreshCurrentUser() }
             } catch (e: ApiException) {
-                if (e.status == 401) logout()
+                if (e.status == 401 || e.status == 403) expireSession()
             } catch (_: Exception) {
                 // Offline: keep the stored user.
             }
@@ -96,7 +98,7 @@ class AuthViewModel(
                 block()
                 _login.update { it.copy(loading = false) }
             } catch (e: Exception) {
-                setError(e.message?.takeIf { it.isNotBlank() } ?: defaultError)
+                setError(e.toUserMessage(defaultError))
             }
         }
     }
@@ -284,15 +286,23 @@ class AuthViewModel(
             try {
                 _session.value = io { authRepository.stopImpersonating() }
             } catch (e: Exception) {
-                onError(e.message ?: "Could not return to the Super Admin session")
+                onError(e.toUserMessage("Could not return to the Super Admin session"))
                 if (!authRepository.isLoggedIn) _session.value = null
             }
             _isImpersonating.value = authRepository.isImpersonating
         }
     }
 
-    /** Called when an API call reports the session is no longer valid. */
-    fun onSessionExpired() = logout()
+    /** The server rejected the stored token: sign out and explain why on the sign-in screen. */
+    fun onSessionExpired() {
+        viewModelScope.launch { expireSession() }
+    }
+
+    private fun expireSession() {
+        if (_session.value == null) return
+        logout()
+        _login.value = LoginUiState(error = "Your session has expired. Please sign in again.")
+    }
 
     fun logout() {
         approvalJob?.cancel()

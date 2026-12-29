@@ -1,5 +1,7 @@
 package bi.apdy.backup.ui
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,7 +42,7 @@ fun SecuritySettingsScreen(securityViewModel: SecurityViewModel) {
             loading = true
             error = null
             message = null
-            block().onSuccess(onSuccess).onFailure { error = it.message ?: defaultError }
+            block().onSuccess(onSuccess).onFailure { error = it.toUserMessage(defaultError) }
             loading = false
         }
     }
@@ -65,7 +67,11 @@ fun SecuritySettingsScreen(securityViewModel: SecurityViewModel) {
             (error ?: state.error)?.let { Banner(it) }
             message?.let { Banner(it, BannerKind.Success) }
 
-            if (!state.loading) {
+            if (!state.loading && state.error != null) {
+                OutlineButton("Try again", onClick = securityViewModel::refresh, modifier = Modifier.fillMaxWidth())
+            }
+
+            if (!state.loading && state.error == null) {
                 DarkCard(
                     border = if (status.smtpConfigured) Tw.Emerald400.copy(alpha = 0.3f) else Tw.Amber500.copy(alpha = 0.3f),
                     background = if (status.smtpConfigured) Tw.Emerald400.copy(alpha = 0.1f) else Tw.Amber500.copy(alpha = 0.1f)
@@ -79,7 +85,7 @@ fun SecuritySettingsScreen(securityViewModel: SecurityViewModel) {
                             "Email OTP is unavailable until the server administrator configures SMTP."
                         },
                         color = if (status.smtpConfigured) Tw.Emerald300 else Tw.Amber200,
-                        fontSize = 14.sp
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -87,7 +93,7 @@ fun SecuritySettingsScreen(securityViewModel: SecurityViewModel) {
             DarkCard {
                 Text("Email verification", color = Color.White, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("Receive a six-digit code for sign-in challenges.", color = Tw.Slate400, fontSize = 14.sp)
+                Text("Receive a six-digit code for sign-in challenges.", color = Tw.Slate400, fontSize = 13.sp)
                 Spacer(Modifier.height(16.dp))
                 if (status.emailEnabled) {
                     EnabledBadge()
@@ -116,7 +122,7 @@ fun SecuritySettingsScreen(securityViewModel: SecurityViewModel) {
             DarkCard {
                 Text("Authenticator app", color = Color.White, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("Use Google Authenticator or another TOTP app.", color = Tw.Slate400, fontSize = 14.sp)
+                Text("Use Google Authenticator or another TOTP app.", color = Tw.Slate400, fontSize = 13.sp)
                 Spacer(Modifier.height(16.dp))
                 if (status.totpEnabled) {
                     EnabledBadge()

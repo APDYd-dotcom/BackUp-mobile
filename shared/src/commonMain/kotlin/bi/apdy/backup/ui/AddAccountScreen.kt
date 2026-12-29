@@ -1,5 +1,7 @@
 package bi.apdy.backup.ui
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -61,7 +63,7 @@ fun AddAccountForm(
     VaultCard {
         Text(title, color = c.text, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text(subtitle, color = c.textSubtle, fontSize = 14.sp)
+        Text(subtitle, color = c.textSubtle, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
         HorizontalDivider(color = c.divider)
         Spacer(Modifier.height(16.dp))
@@ -90,7 +92,7 @@ fun AddAccountForm(
                             form = AccountForm()
                             onSaved()
                         }
-                        .onFailure { error = it.message ?: "Failed to add account" }
+                        .onFailure { error = it.toUserMessage("Failed to add account") }
                     saving = false
                 }
             },
@@ -135,15 +137,15 @@ private fun OrganizeTips() {
         Text(
             "Use a clear platform name and add a client label when it helps you find the account later.",
             color = c.textMuted,
-            fontSize = 14.sp,
-            lineHeight = 22.sp
+            fontSize = 13.sp,
+            lineHeight = 19.sp
         )
         Spacer(Modifier.height(16.dp))
         listOf("Credentials are stored encrypted.", "Backup codes and notes stay attached to the account.").forEach {
             Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.padding(top = 6.dp).size(8.dp).clip(CircleShape).background(Tw.Indigo500))
                 Spacer(Modifier.width(8.dp))
-                Text(it, color = if (c.isDark) Tw.Slate300 else Tw.Slate600, fontSize = 14.sp)
+                Text(it, color = if (c.isDark) Tw.Slate300 else Tw.Slate600, fontSize = 13.sp)
             }
         }
     }

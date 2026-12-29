@@ -1,5 +1,7 @@
 package bi.apdy.backup.viewmodel
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import bi.apdy.backup.data.remote.*
@@ -96,7 +98,7 @@ class VaultViewModel(
                 val accounts = io { vaultRepository.getAccounts(ownerId) }
                 _uiState.update { it.copy(loading = false, accounts = accounts) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(loading = false, error = e.message ?: "Could not load your vault.") }
+                _uiState.update { it.copy(loading = false, error = e.toUserMessage("Could not load your vault.")) }
             }
         }
     }

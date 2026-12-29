@@ -1,5 +1,7 @@
 package bi.apdy.backup.ui
 
+import bi.apdy.backup.data.remote.toUserMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,6 +18,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import bi.apdy.backup.data.remote.AccountEntry
@@ -84,7 +87,7 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
                     secrets = null
                     masterKeyForEdit = null
                 }
-                .onFailure { dialogError = it.message ?: "Update failed" }
+                .onFailure { dialogError = it.toUserMessage("Update failed") }
             busy = false
         }
     }
@@ -99,8 +102,8 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
                     toast.success("Ask a Super Admin for the approval OTP")
                 }
                 .onFailure {
-                    if (action == "delete") toast.error(it.message ?: "Could not request approval")
-                    else dialogError = it.message ?: "Could not request approval"
+                    if (action == "delete") toast.error(it.toUserMessage("Could not request approval"))
+                    else dialogError = it.toUserMessage("Could not request approval")
                 }
             busy = false
         }
@@ -108,16 +111,17 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
 
     // ---------------- Card ----------------
     VaultCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Text(
-                account.platform,
-                color = c.text,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-            if (!account.clientName.isNullOrBlank()) {
-                Spacer(Modifier.width(8.dp))
+        Text(
+            account.platform,
+            color = c.text,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (!account.clientName.isNullOrBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Row {
                 Badge(
                     account.clientName,
                     background = if (c.isDark) Tw.Purple800.copy(alpha = 0.6f) else Tw.Purple100,
@@ -129,7 +133,7 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
         Text(
             if (locked) "Username locked — reveal with master key" else username.orEmpty(),
             color = c.textSubtle,
-            fontSize = 14.sp
+            fontSize = 13.sp
         )
 
         if (locked || !backupCodes.isNullOrBlank()) {
@@ -167,7 +171,7 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
                 ) {
                     Icon(VaultIcons.Copy, null, tint = Tw.Green600.copy(alpha = if (canCopy) 1f else 0.4f), modifier = Modifier.size(12.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Copy", color = Tw.Green600.copy(alpha = if (canCopy) 1f else 0.4f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text("Copy", color = Tw.Green600.copy(alpha = if (canCopy) 1f else 0.4f), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -274,7 +278,7 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
                                         copy(it, if (field == "notes") "Notes" else "Password")
                                         masterKeyAction = null
                                     }
-                                    .onFailure { error = it.message ?: "Could not copy this credential." }
+                                    .onFailure { error = it.toUserMessage("Could not copy this credential.") }
                             }
                             MasterKeyAction.Reveal, MasterKeyAction.Edit -> {
                                 vaultViewModel.reveal(account, key)
@@ -288,7 +292,7 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
                                         }
                                         masterKeyAction = null
                                     }
-                                    .onFailure { error = it.message ?: "Could not verify master key." }
+                                    .onFailure { error = it.toUserMessage("Could not verify master key.") }
                             }
                         }
                         verifying = false
@@ -372,7 +376,7 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
                                         deleting = true
                                     }
                                 }
-                                .onFailure { error = it.message ?: "OTP verification failed" }
+                                .onFailure { error = it.toUserMessage("OTP verification failed") }
                             verifying = false
                         }
                     }
@@ -393,8 +397,8 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
             Text(
                 "Are you sure you want to delete the account for ${account.platform}? This action requires your password.",
                 color = c.textMuted,
-                fontSize = 14.sp,
-                lineHeight = 21.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             )
             PageTextField("Your password", confirmPassword, { confirmPassword = it }, placeholder = "Enter your password", isPassword = true)
             DialogButtons(
@@ -415,7 +419,7 @@ fun AccountCard(account: AccountEntry, user: User, vaultViewModel: VaultViewMode
                                 deleting = false
                                 approval = null
                             }
-                            .onFailure { dialogError = it.message ?: "Failed to delete account" }
+                            .onFailure { dialogError = it.toUserMessage("Failed to delete account") }
                         busy = false
                     }
                 }
@@ -429,7 +433,7 @@ private fun FieldLabel(text: String) {
     Text(
         text.uppercase(),
         color = Tw.Slate500,
-        fontSize = 11.sp,
+        fontSize = 10.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.sp,
         modifier = Modifier.padding(bottom = 4.dp)
