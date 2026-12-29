@@ -1,230 +1,370 @@
 package bi.apdy.backup.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import bi.apdy.backup.viewmodel.AuthUiState
+import androidx.compose.ui.unit.sp
+import bi.apdy.backup.ui.components.*
+import bi.apdy.backup.ui.theme.Tw
+import bi.apdy.backup.ui.theme.VaultBrush
 import bi.apdy.backup.viewmodel.AuthViewModel
+import bi.apdy.backup.viewmodel.LoginStep
 
+/** Multi-step sign-in, matching the web Login page (dark split layout, mobile column). */
 @Composable
 fun SignInScreen(authViewModel: AuthViewModel) {
-    val uiState by authViewModel.uiState.collectAsState()
+    val state by authViewModel.login.collectAsState()
+    val step = state.step
 
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var twoFactorCode by remember { mutableStateOf("") }
-    var masterKey by remember { mutableStateOf("") }
-
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Box(
-            modifier = Modifier
+    Box(Modifier.fillMaxSize().background(Tw.Gray900)) {
+        Column(
+            Modifier
                 .fillMaxSize()
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
+                .verticalScroll(rememberScrollState())
+                .systemBarsPadding()
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 24.dp)
         ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight(),
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // App Logo / Icon representation
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "🔐",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-                    }
+            HeroCard()
+            Spacer(Modifier.height(32.dp))
 
-                    Spacer(modifier = Modifier.height(16.dp))
+            Text("WELCOME BACK", color = Tw.Indigo400, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                when (step) {
+                    is LoginStep.MasterKey -> "Complete Super Admin sign in"
+                    LoginStep.ForgotPassword -> "Reset your password"
+                    else -> "Sign in to your account"
+                },
+                color = Color.White,
+                fontSize = 30.sp,
+                lineHeight = 36.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                when (step) {
+                    is LoginStep.MasterKey -> "Verify your Super Admin master key to continue."
+                    LoginStep.ForgotPassword -> "We will email you a link to set a new password."
+                    else -> "Enter your credentials to access your vault."
+                },
+                color = Tw.Slate400,
+                fontSize = 14.sp,
+                lineHeight = 22.sp
+            )
+            Spacer(Modifier.height(28.dp))
 
-                    Text(
-                        text = "Vault Secure",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+            state.error?.let {
+                Banner(it, BannerKind.Error, dark = false)
+                Spacer(Modifier.height(20.dp))
+            }
+            state.info?.let {
+                Banner(it, BannerKind.Success)
+                Spacer(Modifier.height(20.dp))
+            }
 
-                    Text(
-                        text = "Encrypted Credential Management",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(28.dp))
-
-                    when (val state = uiState) {
-                        is AuthUiState.Idle, is AuthUiState.Error -> {
-                            if (state is AuthUiState.Error) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = MaterialTheme.colorScheme.errorContainer,
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text(
-                                        text = state.message,
-                                        color = MaterialTheme.colorScheme.onErrorContainer,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(12.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(16.dp))
-                            }
-
-                            OutlinedTextField(
-                                value = email,
-                                onValueChange = { email = it },
-                                label = { Text("Email Address") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            OutlinedTextField(
-                                value = password,
-                                onValueChange = { password = it },
-                                label = { Text("Password") },
-                                singleLine = true,
-                                visualTransformation = PasswordVisualTransformation(),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Spacer(modifier = Modifier.height(24.dp))
-
-                            Button(
-                                onClick = { authViewModel.login(email, password) },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                            ) {
-                                Text("Sign In", style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                        is AuthUiState.Loading -> {
-                            CircularProgressIndicator(modifier = Modifier.size(48.dp))
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text("Authenticating securely...", style = MaterialTheme.typography.bodyMedium)
-                        }
-                        is AuthUiState.NeedsTwoFactor -> {
-                            Text(
-                                "Two-Factor Verification",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "Enter your TOTP code or backup code.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            OutlinedTextField(
-                                value = twoFactorCode,
-                                onValueChange = { twoFactorCode = it },
-                                label = { Text("2FA Code") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Spacer(modifier = Modifier.height(24.dp))
-
-                            Button(
-                                onClick = { authViewModel.submitTwoFactor(null, twoFactorCode, null) },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                            ) {
-                                Text("Verify Code", style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                        is AuthUiState.NeedsMasterKey -> {
-                            Text(
-                                "Super Admin Master Key",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "Enter your decryption master key.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            OutlinedTextField(
-                                value = masterKey,
-                                onValueChange = { masterKey = it },
-                                label = { Text("Master Key") },
-                                singleLine = true,
-                                visualTransformation = PasswordVisualTransformation(),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Spacer(modifier = Modifier.height(24.dp))
-
-                            Button(
-                                onClick = { authViewModel.submitMasterKey(masterKey, state.setupRequired) },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                            ) {
-                                Text("Unlock Vault", style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                        is AuthUiState.WaitingForApproval -> {
-                            CircularProgressIndicator(modifier = Modifier.size(48.dp))
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                "Waiting for Login Approval",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "Please approve this sign-in request on your administrator device.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        is AuthUiState.LoggedIn -> {
-                            // Handled at App root
-                        }
-                    }
-                }
+            when (step) {
+                LoginStep.Password -> PasswordStep(authViewModel, state.loading)
+                LoginStep.ForgotPassword -> ForgotPasswordStep(authViewModel, state.loading)
+                is LoginStep.Setup -> SetupStep(authViewModel, step, state.loading)
+                is LoginStep.TwoFactor -> TwoFactorStep(authViewModel, step, state.loading)
+                is LoginStep.MasterKey -> MasterKeyStep(authViewModel, step, state.loading)
+                is LoginStep.WaitingForApproval -> WaitingStep(authViewModel, step)
             }
         }
+    }
+}
+
+@Composable
+private fun HeroCard() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(VaultBrush.Hero)
+    ) {
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.radialGradient(
+                    listOf(Color(0x3D60A5FA), Color.Transparent),
+                    center = androidx.compose.ui.geometry.Offset(80f, 60f),
+                    radius = 500f
+                )
+            )
+        )
+        Column(Modifier.padding(24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.1f))
+                        .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(VaultIcons.Shield, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text("Vault", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            }
+            Spacer(Modifier.height(28.dp))
+            Text("Your credentials,", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+            Text("protected.", color = Tw.Blue300, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Accounts, passwords, and backup codes stay organized in one place.",
+                color = Color(0xBFDBEAFE),
+                fontSize = 14.sp,
+                lineHeight = 22.sp
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(22.dp).clip(CircleShape).background(Tw.Emerald400.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(VaultIcons.Check, null, tint = Tw.Emerald300, modifier = Modifier.size(12.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text("End-to-end protected access", color = Color(0xE6DBEAFE), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PasswordStep(vm: AuthViewModel, loading: Boolean) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        DarkTextField(
+            value = email,
+            onValueChange = { email = it.trim() },
+            label = "Email address",
+            placeholder = "name@company.com",
+            leadingIcon = VaultIcons.Mail,
+            keyboardType = KeyboardType.Email
+        )
+        DarkTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = "Password",
+            placeholder = "Enter your password",
+            leadingIcon = VaultIcons.Lock,
+            isPassword = true
+        )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            TextLink("Forgot password?", onClick = vm::showForgotPassword, color = Tw.Indigo300)
+        }
+        PrimaryButton(
+            text = "Sign in",
+            onClick = { vm.login(email, password) },
+            loading = loading,
+            loadingText = "Signing in...",
+            trailingIcon = VaultIcons.ArrowRight
+        )
+        Text(
+            "Need access? Accounts are created by your administrator.",
+            color = Tw.Slate400,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun ForgotPasswordStep(vm: AuthViewModel, loading: Boolean) {
+    var email by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        DarkTextField(
+            value = email,
+            onValueChange = { email = it.trim() },
+            label = "Email address",
+            placeholder = "name@company.com",
+            leadingIcon = VaultIcons.Mail,
+            keyboardType = KeyboardType.Email
+        )
+        PrimaryButton("Send reset link", onClick = { vm.requestPasswordReset(email) }, loading = loading, loadingText = "Sending...")
+        BackToSignIn(vm)
+    }
+}
+
+@Composable
+private fun SetupStep(vm: AuthViewModel, step: LoginStep.Setup, loading: Boolean) {
+    var code by remember(step.totpSetup, step.emailCodeSent) { mutableStateOf("") }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Set up two-factor authentication", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Configure an authenticator app or email verification before continuing.",
+            color = Tw.Slate400,
+            fontSize = 14.sp,
+            lineHeight = 22.sp
+        )
+        if (step.totpSetup == null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlineButton(
+                    "Authenticator app",
+                    onClick = vm::startTotpSetup,
+                    modifier = Modifier.weight(1f),
+                    borderColor = Tw.Indigo500.copy(alpha = 0.4f),
+                    contentColor = Tw.Indigo300,
+                    background = Tw.Indigo500.copy(alpha = 0.1f),
+                    enabled = !loading,
+                    height = 56.dp
+                )
+                OutlineButton(
+                    "Email OTP",
+                    onClick = vm::startEmailSetup,
+                    modifier = Modifier.weight(1f),
+                    borderColor = Tw.Slate700,
+                    contentColor = Tw.Slate200,
+                    background = Tw.Slate800,
+                    enabled = !loading,
+                    height = 56.dp
+                )
+            }
+        } else {
+            TotpEnrollment(step.totpSetup.qrCodeDataUrl, step.totpSetup.manualKey)
+        }
+        if (step.totpSetup != null || step.emailCodeSent) {
+            CodeField(code, { code = it }, placeholder = if (step.emailCodeSent) "Email 6-digit code" else "6-digit code")
+            PrimaryButton(
+                if (step.emailCodeSent) "Verify email" else "Verify and enable",
+                onClick = { vm.verifySetupCode(code) },
+                enabled = code.length == 6,
+                loading = loading
+            )
+        }
+        BackToSignIn(vm)
+    }
+}
+
+@Composable
+private fun TwoFactorStep(vm: AuthViewModel, step: LoginStep.TwoFactor, loading: Boolean) {
+    var code by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Two-factor verification", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(
+            when {
+                step.emailEnabled && step.totpEnabled -> "Enter an email or authenticator code, or a backup code."
+                step.emailEnabled -> "Enter the code sent to your email."
+                else -> "Enter a code from your authenticator app, or a backup code."
+            },
+            color = Tw.Slate400,
+            fontSize = 14.sp
+        )
+        if (step.emailEnabled) {
+            TextLink("Send email code", onClick = vm::sendLoginEmailCode)
+        }
+        CodeField(code, { code = it }, placeholder = "Code", digitsOnly = false, maxLength = 12)
+        PrimaryButton("Verify", onClick = { vm.submitTwoFactor(code) }, enabled = code.isNotBlank(), loading = loading)
+        BackToSignIn(vm)
+    }
+}
+
+@Composable
+private fun MasterKeyStep(vm: AuthViewModel, step: LoginStep.MasterKey, loading: Boolean) {
+    var masterKey by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column {
+            Text(
+                if (step.setupRequired) "Create your master key" else "Enter your master key",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (step.setupRequired) {
+                    "Set a master key to protect Super Admin access. Use at least 12 characters and do not reuse your account password."
+                } else {
+                    "Your password and two-factor code are verified. Enter your master key to finish signing in."
+                },
+                color = Tw.Slate400,
+                fontSize = 14.sp,
+                lineHeight = 22.sp
+            )
+        }
+        DarkTextField(
+            value = masterKey,
+            onValueChange = { masterKey = it.take(72) },
+            label = if (step.setupRequired) "New master key" else "Master key",
+            placeholder = if (step.setupRequired) "Create a strong master key" else "Enter your master key",
+            leadingIcon = VaultIcons.Key,
+            isPassword = true
+        )
+        if (step.setupRequired) {
+            DarkTextField(
+                value = confirm,
+                onValueChange = { confirm = it.take(72) },
+                label = "Confirm master key",
+                placeholder = "Re-enter your master key",
+                leadingIcon = VaultIcons.Key,
+                isPassword = true
+            )
+        }
+        PrimaryButton(
+            if (step.setupRequired) "Set master key and continue" else "Continue to Vault",
+            onClick = { vm.submitMasterKey(masterKey, if (step.setupRequired) confirm else null) },
+            enabled = masterKey.isNotEmpty() && (!step.setupRequired || confirm.isNotEmpty()),
+            loading = loading,
+            loadingText = "Verifying..."
+        )
+        BackToSignIn(vm, "Start sign-in again")
+    }
+}
+
+@Composable
+private fun WaitingStep(vm: AuthViewModel, step: LoginStep.WaitingForApproval) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Text("Waiting for approval", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Share this number with the approver.", color = Tw.Slate400, fontSize = 14.sp)
+        Box(
+            Modifier
+                .size(112.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Tw.Indigo500.copy(alpha = 0.1f))
+                .border(1.dp, Tw.Indigo400.copy(alpha = 0.3f), RoundedCornerShape(24.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(step.userNumber?.toString() ?: "—", color = Tw.Indigo300, fontSize = 48.sp, fontWeight = FontWeight.Black)
+        }
+        Row {
+            Text("Expires in ", color = Tw.Slate400, fontSize = 14.sp)
+            Text("${step.remainingSeconds}s", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+        val fraction = (step.remainingSeconds.toFloat() / step.totalSeconds).coerceIn(0f, 1f)
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Tw.Slate800)) {
+            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape).background(VaultBrush.Logo))
+        }
+        BackToSignIn(vm, "Cancel and start again")
+    }
+}
+
+@Composable
+private fun BackToSignIn(vm: AuthViewModel, text: String = "Back to sign in") {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        TextLink(text, onClick = vm::restartSignIn, color = Tw.Slate400)
     }
 }
