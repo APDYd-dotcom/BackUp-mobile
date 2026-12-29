@@ -1,191 +1,140 @@
 package bi.apdy.backup.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import bi.apdy.backup.data.remote.AccountEntry
-import bi.apdy.backup.viewmodel.AuthViewModel
-import bi.apdy.backup.viewmodel.VaultUiState
+import androidx.compose.ui.unit.sp
+import bi.apdy.backup.data.remote.User
+import bi.apdy.backup.ui.components.*
+import bi.apdy.backup.ui.theme.LocalPageColors
+import bi.apdy.backup.ui.theme.Tw
 import bi.apdy.backup.viewmodel.VaultViewModel
 
+/** "Vault overview" (web Dashboard): the signed-in user's accounts. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VaultDashboardScreen(
-    vaultViewModel: VaultViewModel,
-    authViewModel: AuthViewModel,
-    onAddAccount: () -> Unit,
-    onAccountClick: (AccountEntry) -> Unit
-) {
-    val uiState by vaultViewModel.uiState.collectAsState()
-    var searchQuery by remember { mutableStateOf("") }
+fun VaultDashboardScreen(vaultViewModel: VaultViewModel, user: User) {
+    val state by vaultViewModel.uiState.collectAsState()
+    val c = LocalPageColors.current
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "My Vault",
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                actions = {
-                    TextButton(onClick = { authViewModel.logout() }) {
-                        Text("Sign Out", color = MaterialTheme.colorScheme.error)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddAccount,
-                containerColor = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text("+", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimary)
-            }
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+    PageBackground {
+        PullToRefreshBox(
+            isRefreshing = state.loading && state.accounts.isNotEmpty(),
+            onRefresh = vaultViewModel::loadAccounts
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = {
-                    searchQuery = it
-                    vaultViewModel.search(it)
-                },
-                label = { Text("Search vault accounts...") },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    PageHeader(
+                        eyebrow = "Personal vault",
+                        title = "Vault overview",
+                        subtitle = "Your secured accounts, credentials, backup codes, and notes in one place."
+                    ) {
+                        if (!state.loading && state.error == null) {
+                            Spacer(Modifier.height(16.dp))
+                            CountChip(state.accounts.size, "Saved accounts", "In your vault")
+                        }
+                    }
+                }
 
-            when (val state = uiState) {
-                is VaultUiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                if (state.accounts.isNotEmpty()) {
+                    item { SearchField(state.query, vaultViewModel::search) }
+                }
+
+                state.error?.let { item { PageBanner(it) } }
+
+                when {
+                    state.loading && state.accounts.isEmpty() -> item { LoadingCard("Loading your secure vault...") }
+                    state.error != null && state.accounts.isEmpty() -> item {
+                        EmptyCard("Your vault could not be loaded", "Pull down to try again.")
+                    }
+                    state.accounts.isEmpty() -> item {
+                        EmptyCard(
+                            "Your vault is empty",
+                            if (user.isAdmin) "Add an account to get started."
+                            else "Contact your administrator to add your social media accounts and backup codes."
+                        )
+                    }
+                    state.filtered.isEmpty() -> item {
+                        EmptyCard("No matching accounts", "Try a different platform, username, or client name.", VaultIcons.Search)
+                    }
+                    else -> items(state.filtered, key = { it.id }) { account ->
+                        AccountCard(account, user, vaultViewModel)
                     }
                 }
-                is VaultUiState.Error -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Error: ${state.message}", color = MaterialTheme.colorScheme.error)
-                    }
-                }
-                is VaultUiState.Success -> {
-                    if (state.accounts.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("🔒", style = MaterialTheme.typography.displayMedium)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    "No accounts stored yet",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    } else {
-                        LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            items(state.accounts) { account ->
-                                AccountItemCard(
-                                    account = account,
-                                    onClick = { onAccountClick(account) },
-                                    onDelete = { vaultViewModel.deleteAccount(account.id) }
-                                )
-                            }
-                        }
-                    }
-                }
+                item { Spacer(Modifier.height(8.dp)) }
             }
         }
     }
 }
 
+/** Count tile shown in page headers (`rounded-2xl border bg-white/80`). */
 @Composable
-fun AccountItemCard(account: AccountEntry, onClick: () -> Unit, onDelete: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
+fun CountChip(count: Int, title: String, subtitle: String) {
+    val c = LocalPageColors.current
+    Row(
+        Modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            .background(if (c.isDark) Tw.Slate950.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.8f))
+            .border(1.dp, if (c.isDark) Tw.Slate700 else Tw.Indigo100, RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Tw.Indigo500.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = account.platform.take(1).uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column {
-                    Text(
-                        text = account.platform,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = account.username ?: "Protected (Super Admin view)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (!account.clientLabel.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Client: ${account.clientLabel}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-            TextButton(onClick = onDelete) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
-            }
+            Text(count.toString(), color = c.accent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(title, color = c.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(subtitle, color = c.textSubtle, fontSize = 12.sp)
         }
     }
+}
+
+@Composable
+fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    val c = LocalPageColors.current
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = { Text("Search platform, username, or client", color = Tw.Slate400, fontSize = 14.sp) },
+        leadingIcon = { Icon(VaultIcons.Search, null, tint = Tw.Slate400, modifier = Modifier.size(18.dp)) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(VaultIcons.Close, "Clear search", tint = Tw.Slate400, modifier = Modifier.size(16.dp))
+                }
+            }
+        } else null,
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        textStyle = TextStyle(color = c.text, fontSize = 15.sp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = c.card,
+            unfocusedContainerColor = c.card,
+            focusedBorderColor = Tw.Indigo500,
+            unfocusedBorderColor = c.cardBorder,
+            cursorColor = Tw.Indigo500
+        )
+    )
 }
