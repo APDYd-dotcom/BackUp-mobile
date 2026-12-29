@@ -1,0 +1,163 @@
+name: Android release
+
+# Every push to main builds a signed APK and publishes it on the VPS at
+# https://poweroftheword.bi/vault/downloads/ (version.json + the APK), where the
+# web app offers it to visitors on Android phones.
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build APK
+    runs-on: ubuntu-latest
+    outputs:
+      version_code: ${{ steps.version.outputs.code }}
+      version_name: ${{ steps.version.outputs.name }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Set version
+        id: version
+        run: |
+          # Run numbers only grow, so every build can update the previous one.
+          CODE=$(( GITHUB_RUN_NUMBER + 1 ))
+          echo "code=${CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=1.0.${CODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        run: ./gradlew --no-daemon :shared:testAndroidHostTest
+
+      - name: Build pull-request APK (unsigned check)
+        if: github.event_name == 'pull_request'
+        run: ./gradlew --no-daemon :androidApp:assembleDebug
+
+      - name: Build signed release APK
+        if: github.event_name != 'pull_request'
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?Add ANDROID_KEYSTORE_BASE64 to GitHub Actions secrets}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Add ANDROID_KEYSTORE_PASSWORD to GitHub Actions secrets}"
+          : "${ANDROID_KEY_ALIAS:?Add ANDROID_KEY_ALIAS to GitHub Actions secrets}"
+          : "${ANDROID_KEY_PASSWORD:?Add ANDROID_KEY_PASSWORD to GitHub Actions secrets}"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          ./gradlew --no-daemon :androidApp:assembleRelease
+          rm -f "$ANDROID_KEYSTORE_PATH"
+
+      - name: Prepare release files
+        if: github.event_name != 'pull_request'
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          FILE="vault-${VERSION_NAME}.apk"
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "release/${FILE}"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs "release/${FILE}" | head -n 2
+          SIZE=$(stat -c %s "release/${FILE}")
+          SHA=$(sha256sum "release/${FILE}" | cut -d' ' -f1)
+          cat > release/version.json <<EOF
+          {
+            "versionName": "${VERSION_NAME}",
+            "versionCode": ${VERSION_CODE},
+            "file": "${FILE}",
+            "size": ${SIZE},
+            "sha256": "${SHA}",
+            "commit": "${GITHUB_SHA}",
+            "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          cat release/version.json
+
+      - name: Keep the APK with the run
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: vault-android-${{ steps.version.outputs.name }}
+          path: release/
+          retention-days: 30
+
+  deploy:
+    name: Publish APK on the VPS
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release files
+        uses: actions/download-artifact@v8
+        with:
+          name: vault-android-${{ needs.build.outputs.version_name }}
+          path: release
+
+      - name: Copy APK to the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          DOWNLOADS_DIR: /srv/vault-downloads
+        run: |
+          set -euo pipefail
+          : "${VPS_HOST:?Add VPS_HOST to GitHub Actions secrets}"
+          : "${VPS_USER:?Add VPS_USER to GitHub Actions secrets}"
+          : "${VPS_SSH_PRIVATE_KEY:?Add VPS_SSH_PRIVATE_KEY to GitHub Actions secrets}"
+          : "${VPS_KNOWN_HOSTS:?Add VPS_KNOWN_HOSTS to GitHub Actions secrets}"
+          VPS_SSH_PORT="${VPS_SSH_PORT:-22}"
+
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts"
+          SSH_OPTS=(-i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts")
+
+          # Upload under temporary names, then rename, so a visitor never gets half a file.
+          scp "${SSH_OPTS[@]}" -P "$VPS_SSH_PORT" release/*.apk "$VPS_USER@$VPS_HOST:$DOWNLOADS_DIR/.incoming.apk"
+          scp "${SSH_OPTS[@]}" -P "$VPS_SSH_PORT" release/version.json "$VPS_USER@$VPS_HOST:$DOWNLOADS_DIR/.incoming.json"
+          FILE=$(basename release/*.apk)
+          ssh "${SSH_OPTS[@]}" -p "$VPS_SSH_PORT" "$VPS_USER@$VPS_HOST" "set -eu
+            cd '$DOWNLOADS_DIR'
+            chmod 644 .incoming.apk .incoming.json
+            mv -f .incoming.apk '$FILE'
+            mv -f .incoming.json version.json
+            # Keep the three newest builds.
+            ls -1t vault-*.apk | tail -n +4 | xargs -r rm -f
+            ls -l"
+
+      - name: Check the public download
+        run: |
+          set -euo pipefail
+          sleep 5
+          curl -fsS https://poweroftheword.bi/vault/downloads/version.json

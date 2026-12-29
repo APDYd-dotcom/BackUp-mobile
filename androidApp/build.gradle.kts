@@ -20,6 +20,11 @@ dependencies {
     debugImplementation(libs.compose.uiTooling)
 }
 
+// Release builds from CI: versionCode comes from the workflow run number, and the signing
+// key from secrets (see .github/workflows/android-release.yml). Local builds keep 1 / "1.0".
+val ciVersionCode = providers.environmentVariable("VERSION_CODE").orNull?.toIntOrNull()
+val releaseKeystore = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+
 android {
     namespace = "bi.apdy.backup"
     compileSdk {
@@ -32,8 +37,18 @@ android {
         applicationId = "bi.apdy.backup"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = ciVersionCode ?: 1
+        versionName = ciVersionCode?.let { "1.0.$it" } ?: "1.0"
+    }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
+            }
+        }
     }
     packaging {
         resources {
@@ -42,6 +57,7 @@ android {
     }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
