@@ -16,11 +16,14 @@ import bi.apdy.backup.ui.components.OutlineButton
 import bi.apdy.backup.ui.components.PrimaryButton
 import bi.apdy.backup.ui.theme.Tw
 import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 /** "Update available" prompt: downloads the new build in the app and opens the system installer. */
 @Composable
 fun UpdateDialog(controller: AppUpdateController) {
     val scope = rememberCoroutineScope()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { controller.onResume() } }
     val state = controller.state
     val release = when (state) {
         is UpdateState.Available -> state.release

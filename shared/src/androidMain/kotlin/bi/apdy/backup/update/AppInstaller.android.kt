@@ -39,6 +39,9 @@ private class AndroidAppInstaller(private val context: Context) : AppInstaller {
         if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toInt() else @Suppress("DEPRECATION") info.versionCode
     }
 
+    override fun canInstallUpdates(): Boolean =
+        Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
+
     override suspend fun install(url: String, release: AppRelease, onProgress: (Float) -> Unit): InstallResult {
         val apk = withContext(Dispatchers.IO) { download(url, release, onProgress) }
         try {

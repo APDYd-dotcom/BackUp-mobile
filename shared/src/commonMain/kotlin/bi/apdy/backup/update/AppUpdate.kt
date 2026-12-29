@@ -27,6 +27,9 @@ interface AppInstaller {
     /** versionCode of the running app. */
     val installedVersionCode: Int
 
+    /** Whether Android already lets this app install updates ("Allow from this source"). */
+    fun canInstallUpdates(): Boolean
+
     /**
      * Downloads [url], checks it against [release]'s SHA-256, then opens the system install
      * prompt. Suspends until the user installed or cancelled. [onProgress] gets 0..1.
@@ -51,6 +54,12 @@ class AppUpdateController(private val apiClient: VaultApiClient, private val ins
     var state: UpdateState by mutableStateOf(UpdateState.None)
         private set
 
+    /**
+     * True after Android cancelled an attempt to ask for "Allow from this source". When the user
+     * comes back with it turned on, [onResume] continues the update without a second tap.
+     */
+    private var resumeAfterPermission = false
+
     private val downloadsUrl = apiClient.baseUrl.removeSuffix("/").removeSuffix("/api") + "/downloads/"
 
     suspend fun check() {
@@ -69,6 +78,8 @@ class AppUpdateController(private val apiClient: VaultApiClient, private val ins
             is UpdateState.Failed -> s.release
             else -> return
         }
+        val allowedBefore = installer.canInstallUpdates()
+        resumeAfterPermission = false
         state = UpdateState.Downloading(release, 0f)
         val result = runCatching {
             installer.install(downloadsUrl + release.file, release) { progress ->
@@ -77,7 +88,10 @@ class AppUpdateController(private val apiClient: VaultApiClient, private val ins
         }
         state = when (result.getOrNull()) {
             InstallResult.Installed -> UpdateState.None
-            InstallResult.Cancelled -> UpdateState.Available(release)
+            InstallResult.Cancelled -> {
+                resumeAfterPermission = !allowedBefore
+                UpdateState.Available(release)
+            }
             InstallResult.Failed, null -> UpdateState.Failed(
                 release,
                 result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() }
@@ -86,7 +100,16 @@ class AppUpdateController(private val apiClient: VaultApiClient, private val ins
         }
     }
 
+    /** Called when the app is back in front, e.g. after the "Install unknown apps" settings page. */
+    suspend fun onResume() {
+        if (resumeAfterPermission && state is UpdateState.Available && installer.canInstallUpdates()) {
+            resumeAfterPermission = false
+            update()
+        }
+    }
+
     fun later() {
+        resumeAfterPermission = false
         state = UpdateState.None
     }
 }
