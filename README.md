@@ -68,6 +68,14 @@ base64 -w0 vault-release.jks > vault-release.jks.b64
 sudo install -d -m 755 -o <VPS_USER> /srv/vault-downloads
 ```
 
+#### In-app updates
+
+At start-up a release build reads `version.json`. When a newer `versionCode` is published, it
+shows **Update available**. **Update** downloads the APK inside the app, checks its SHA-256 and
+opens Android's install prompt directly (`PackageInstaller`). The first time, Android asks to
+allow installs from Vault. Google Play Protect may also ask to scan the app, because it does not
+come from the Play Store. Debug builds from Android Studio never offer updates: their key differs.
+
 #### Installing on a phone
 
 Android never installs an APK from a website silently: that is reserved for app stores and

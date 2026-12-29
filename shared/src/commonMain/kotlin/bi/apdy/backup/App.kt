@@ -39,6 +39,9 @@ import bi.apdy.backup.ui.theme.LocalPageColors
 import bi.apdy.backup.ui.theme.Tw
 import bi.apdy.backup.ui.theme.VaultBrush
 import bi.apdy.backup.ui.theme.VaultTheme
+import bi.apdy.backup.update.AppUpdateController
+import bi.apdy.backup.update.UpdateDialog
+import bi.apdy.backup.update.rememberAppInstaller
 import bi.apdy.backup.viewmodel.AdminViewModel
 import bi.apdy.backup.viewmodel.AuthViewModel
 import bi.apdy.backup.viewmodel.SecurityViewModel
@@ -85,6 +88,9 @@ fun App() {
         }
     }
     val toast = remember { ToastState() }
+    val installer = rememberAppInstaller()
+    val updates = remember(installer) { installer?.let { AppUpdateController(apiClient, it) } }
+    LaunchedEffect(updates) { updates?.check() }
 
     val user by authViewModel.session.collectAsState()
     var showSplash by rememberSaveable { mutableStateOf(true) }
@@ -109,6 +115,7 @@ fun App() {
                     }
                 }
                 ToastHost(toast, Modifier.align(Alignment.TopCenter).statusBarsPadding())
+                if (updates != null && !showSplash) UpdateDialog(updates)
                 AnimatedVisibility(
                     visible = showSplash,
                     enter = EnterTransition.None,
