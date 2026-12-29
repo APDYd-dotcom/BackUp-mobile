@@ -308,15 +308,14 @@ private fun CreateUserForm(
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var role by remember { mutableStateOf("user") }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
     VaultCard {
-        Text("Create user", color = c.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(if (viewer.isSuperAdmin) "Create admin" else "Create user", color = c.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Spacer(Modifier.height(4.dp))
         Text(
-            if (viewer.isSuperAdmin) "Create a client or an Admin. Public registration is disabled."
+            if (viewer.isSuperAdmin) "Add an Admin to your team. Each Admin creates and manages their own clients."
             else "Create a client account managed by you.",
             color = c.textSubtle,
             fontSize = 13.sp
@@ -336,24 +335,6 @@ private fun CreateUserForm(
             optional = !viewer.isSuperAdmin,
             isPassword = true
         )
-        if (viewer.isSuperAdmin) {
-            Spacer(Modifier.height(12.dp))
-            Text("Role", color = if (c.isDark) Tw.Slate300 else Tw.Slate700, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("user" to "Client", "admin" to "Admin").forEach { (value, label) ->
-                    val selected = role == value
-                    OutlineButton(
-                        label,
-                        onClick = { role = value },
-                        modifier = Modifier.weight(1f),
-                        borderColor = if (selected) Tw.Indigo500 else c.cardBorder,
-                        contentColor = if (selected) c.accent else c.textMuted,
-                        background = if (selected) Tw.Indigo500.copy(alpha = 0.1f) else Color.Transparent
-                    )
-                }
-            }
-        }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SolidButton(
@@ -365,7 +346,7 @@ private fun CreateUserForm(
                     scope.launch {
                         saving = true
                         error = null
-                        onCreate(name, email, password, if (viewer.isSuperAdmin) role else "user")
+                        onCreate(name, email, password, if (viewer.isSuperAdmin) "admin" else "user")
                             .onFailure { error = it.toUserMessage("Could not create user") }
                         saving = false
                     }

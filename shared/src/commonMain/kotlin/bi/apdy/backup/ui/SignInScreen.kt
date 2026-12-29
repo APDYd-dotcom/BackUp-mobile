@@ -22,7 +22,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bi.apdy.backup.data.remote.toUserMessage
+import bi.apdy.backup.data.repository.BillingRepository
 import bi.apdy.backup.ui.components.*
+import kotlinx.coroutines.launch
 import bi.apdy.backup.ui.theme.Tw
 import bi.apdy.backup.ui.theme.VaultBrush
 import bi.apdy.backup.viewmodel.AuthViewModel
@@ -31,7 +34,7 @@ import bi.apdy.backup.viewmodel.LoginStep
 /** Multi-step sign-in, matching the web Login page (dark split layout, mobile column). */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SignInScreen(authViewModel: AuthViewModel) {
+fun SignInScreen(authViewModel: AuthViewModel, billingRepository: BillingRepository) {
     val state by authViewModel.login.collectAsState()
     val step = state.step
 
@@ -50,12 +53,13 @@ fun SignInScreen(authViewModel: AuthViewModel) {
             HeroCard()
             Spacer(Modifier.height(32.dp))
 
-            Text("WELCOME BACK", color = Tw.Indigo400, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(if (step == LoginStep.Register) "GET STARTED" else "WELCOME BACK", color = Tw.Indigo400, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
                 when (step) {
-                    is LoginStep.MasterKey -> "Complete Super Admin sign in"
+                    is LoginStep.MasterKey -> "Complete secure sign in"
                     LoginStep.ForgotPassword -> "Reset your password"
+                    LoginStep.Register -> "Create your workspace"
                     else -> "Sign in to your account"
                 },
                 color = Color.White,
@@ -66,8 +70,9 @@ fun SignInScreen(authViewModel: AuthViewModel) {
             Spacer(Modifier.height(10.dp))
             Text(
                 when (step) {
-                    is LoginStep.MasterKey -> "Verify your Super Admin master key to continue."
+                    is LoginStep.MasterKey -> "Verify your master key to continue."
                     LoginStep.ForgotPassword -> "We will email you a link to set a new password."
+                    LoginStep.Register -> "You'll be the Super Admin of your team. After signing in, choose a plan to unlock it."
                     else -> "Enter your credentials to access your vault."
                 },
                 color = Tw.Slate400,
@@ -88,6 +93,7 @@ fun SignInScreen(authViewModel: AuthViewModel) {
             when (step) {
                 LoginStep.Password -> PasswordStep(authViewModel, state.loading)
                 LoginStep.ForgotPassword -> ForgotPasswordStep(authViewModel, state.loading)
+                LoginStep.Register -> RegisterStep(authViewModel, billingRepository)
                 is LoginStep.Setup -> SetupStep(authViewModel, step, state.loading)
                 is LoginStep.TwoFactor -> TwoFactorStep(authViewModel, step, state.loading)
                 is LoginStep.MasterKey -> MasterKeyStep(authViewModel, step, state.loading)
@@ -183,13 +189,91 @@ private fun PasswordStep(vm: AuthViewModel, loading: Boolean) {
             loadingText = "Signing in...",
             trailingIcon = VaultIcons.ArrowRight
         )
-        Text(
-            "Need access? Accounts are created by your administrator.",
-            color = Tw.Slate400,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("New to Vault? ", color = Tw.Slate400, fontSize = 13.sp)
+            TextLink("Create an account", onClick = vm::showRegister, color = Tw.Indigo300)
+        }
+    }
+}
+
+@Composable
+private fun RegisterStep(vm: AuthViewModel, repository: BillingRepository) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
+
+    fun submit() {
+        error = when {
+            name.trim().length < 2 -> "Enter your full name."
+            !email.contains('@') || !email.substringAfter('@').contains('.') -> "Enter a valid email address."
+            password.length < 10 || password.none(Char::isLetter) || password.none(Char::isDigit) ->
+                "Use at least 10 characters with letters and numbers."
+            password != confirm -> "The passwords don't match."
+            else -> null
+        }
+        if (error != null) return
+        scope.launch {
+            loading = true
+            try {
+                repository.register(name, email, password)
+                vm.showSignInInfo("Your account is ready. Sign in, secure it with two-factor authentication, then choose a plan.")
+            } catch (e: Exception) {
+                error = e.toUserMessage("Could not create your account. Try again.")
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        error?.let { Banner(it, BannerKind.Error, dark = false) }
+        DarkTextField(
+            value = name,
+            onValueChange = { name = it.take(80) },
+            label = "Full name",
+            placeholder = "Your full name",
+            leadingIcon = VaultIcons.User
         )
+        DarkTextField(
+            value = email,
+            onValueChange = { email = it.trim() },
+            label = "Email address",
+            placeholder = "name@company.com",
+            leadingIcon = VaultIcons.Mail,
+            keyboardType = KeyboardType.Email
+        )
+        DarkTextField(
+            value = password,
+            onValueChange = { password = it.take(72) },
+            label = "Password",
+            placeholder = "At least 10 characters",
+            leadingIcon = VaultIcons.Lock,
+            isPassword = true
+        )
+        DarkTextField(
+            value = confirm,
+            onValueChange = { confirm = it.take(72) },
+            label = "Confirm password",
+            placeholder = "Repeat your password",
+            leadingIcon = VaultIcons.Lock,
+            isPassword = true
+        )
+        PrimaryButton(
+            text = "Create account",
+            onClick = ::submit,
+            loading = loading,
+            loadingText = "Creating account...",
+            trailingIcon = VaultIcons.ArrowRight
+        )
+        BackToSignIn(vm)
     }
 }
 

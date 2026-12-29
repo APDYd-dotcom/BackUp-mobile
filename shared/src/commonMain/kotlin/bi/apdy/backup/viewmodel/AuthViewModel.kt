@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import bi.apdy.backup.data.remote.ApiException
 import bi.apdy.backup.data.remote.LoginTwoFactorRequest
+import bi.apdy.backup.data.remote.PlanState
 import bi.apdy.backup.data.remote.TotpSetup
 import bi.apdy.backup.data.remote.User
 import bi.apdy.backup.data.repository.AuthRepository
@@ -24,6 +25,8 @@ import kotlinx.coroutines.withContext
 sealed class LoginStep {
     data object Password : LoginStep()
     data object ForgotPassword : LoginStep()
+    /** Public sign-up: creates a Super Admin who then signs in and chooses a plan. */
+    data object Register : LoginStep()
     data class Setup(
         val challengeToken: String,
         val totpSetup: TotpSetup? = null,
@@ -62,6 +65,10 @@ class AuthViewModel(
     private val _isImpersonating = MutableStateFlow(authRepository.isImpersonating)
     val isImpersonating: StateFlow<Boolean> = _isImpersonating.asStateFlow()
 
+    /** Plan state of the signed-in organization; null until known (and always null for the Owner). */
+    private val _plan = MutableStateFlow<PlanState?>(null)
+    val plan: StateFlow<PlanState?> = _plan.asStateFlow()
+
     private val _login = MutableStateFlow(LoginUiState())
     val login: StateFlow<LoginUiState> = _login.asStateFlow()
 
@@ -74,7 +81,9 @@ class AuthViewModel(
     private fun refreshUser() {
         viewModelScope.launch {
             try {
-                _session.value = withContext(Dispatchers.Default) { authRepository.refreshCurrentUser() }
+                val response = withContext(Dispatchers.Default) { authRepository.refreshSession() }
+                _session.value = response.user
+                _plan.value = response.plan
             } catch (e: ApiException) {
                 if (e.status == 401 || e.status == 403) expireSession()
             } catch (_: Exception) {
@@ -114,6 +123,32 @@ class AuthViewModel(
         _session.value = user
         _isImpersonating.value = false
         _login.value = LoginUiState()
+        _plan.value = null
+        refreshUser()
+    }
+
+    /** Re-reads the plan, e.g. after the Owner approved a payment. */
+    fun refreshPlan() = refreshUser()
+
+    /**
+     * HTTP 402 from any request. A Super Admin without a plan is sent to billing; Admins and
+     * users of a locked organization are signed out with the server's explanation.
+     */
+    fun onPlanBlocked(error: ApiException) {
+        viewModelScope.launch {
+            val user = _session.value ?: return@launch
+            if (error.code == "PLAN_REQUIRED" && user.isSuperAdmin && !user.isSuperAdminImpersonation) {
+                _plan.value = PlanState(active = false)
+            } else {
+                logout()
+                _login.value = LoginUiState(error = error.toUserMessage("Your organization's plan has ended."))
+            }
+        }
+    }
+
+    /** Shows a message on the sign-in page, e.g. after registering. */
+    fun showSignInInfo(message: String) {
+        _login.value = LoginUiState(info = message)
     }
 
     fun login(email: String, password: String) {
@@ -254,6 +289,8 @@ class AuthViewModel(
 
     fun showForgotPassword() = setStep(LoginStep.ForgotPassword)
 
+    fun showRegister() = setStep(LoginStep.Register)
+
     fun requestPasswordReset(email: String) {
         if (email.isBlank()) return setError("Enter your email address.")
         run("Could not request a password reset") {
@@ -308,6 +345,7 @@ class AuthViewModel(
         approvalJob?.cancel()
         authRepository.logout()
         _session.value = null
+        _plan.value = null
         _isImpersonating.value = false
         _login.value = LoginUiState()
     }

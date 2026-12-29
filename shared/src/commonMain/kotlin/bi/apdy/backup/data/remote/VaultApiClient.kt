@@ -25,6 +25,9 @@ class VaultApiClient(
     /** Called when the server rejects the stored session token, so the app can return to sign-in. */
     var onSessionExpired: (() -> Unit)? = null
 
+    /** Called on HTTP 402: `PLAN_REQUIRED` (Super Admin must choose a plan) or `PLAN_INACTIVE` (team locked). */
+    var onPlanBlocked: ((ApiException) -> Unit)? = null
+
     val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -84,6 +87,9 @@ class VaultApiClient(
             val error = parseError(response)
             if (error.isSessionExpired && response.request.headers.contains(HttpHeaders.Authorization)) {
                 onSessionExpired?.invoke()
+            }
+            if (error.isPlanBlocked && response.request.headers.contains(HttpHeaders.Authorization)) {
+                onPlanBlocked?.invoke(error)
             }
             throw error
         }

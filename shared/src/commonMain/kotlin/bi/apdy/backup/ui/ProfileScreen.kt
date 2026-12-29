@@ -35,7 +35,7 @@ fun ProfileScreen(user: User, securityViewModel: SecurityViewModel, onLogout: ()
                     Avatar(user.initial, size = 56.dp, corner = 18.dp, fontSize = 24)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Eyebrow(if (user.isSuperAdmin) "Super Admin profile" else "Admin profile", Tw.Indigo300)
+                        Eyebrow(when { user.isOwner -> "Owner profile"; user.isSuperAdmin -> "Super Admin profile"; else -> "Admin profile" }, Tw.Indigo300)
                         Spacer(Modifier.height(4.dp))
                         Text(user.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(user.email, color = Tw.Slate400, fontSize = 13.sp)
@@ -46,7 +46,7 @@ fun ProfileScreen(user: User, securityViewModel: SecurityViewModel, onLogout: ()
             state.error?.let { Banner(it) }
 
             ChangePasswordSection(securityViewModel)
-            if (user.isSuperAdmin) MasterKeySection(securityViewModel, state.masterKeyConfigured)
+            if (user.hasMasterKey) MasterKeySection(securityViewModel, state.masterKeyConfigured)
             AuthenticatorSection(securityViewModel, state.status.totpEnabled)
 
             OutlineButton(

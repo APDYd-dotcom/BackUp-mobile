@@ -114,15 +114,17 @@ class AuthRepository(
 
     // ---- Session ----
 
-    /** Refreshes the stored user from GET /auth/me. */
-    suspend fun refreshCurrentUser(): User {
+    /** Refreshes the stored user from GET /auth/me, with the organization's plan state. */
+    suspend fun refreshSession(): CurrentUserResponse {
         val response: CurrentUserResponse = apiClient.get("/auth/me")
         val user = response.user.copy(
             isSuperAdminImpersonation = response.user.isSuperAdminImpersonation || response.isImpersonating
         )
         saveUser(user)
-        return user
+        return response.copy(user = user)
     }
+
+    suspend fun refreshCurrentUser(): User = refreshSession().user
 
     /** Super Admin only: switch to a 6-hour session as the given Admin, keeping the original session. */
     suspend fun impersonate(userId: String): User {

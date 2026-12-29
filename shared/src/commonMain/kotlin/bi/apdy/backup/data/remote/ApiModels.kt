@@ -43,6 +43,9 @@ class ApiException(
     override val message: String,
     val code: String? = null
 ) : Exception(message) {
+    /** The organization has no active plan (HTTP 402). */
+    val isPlanBlocked: Boolean get() = status == 402
+
     /** The auth middleware rejected the bearer token itself (expired, revoked or missing). */
     val isSessionExpired: Boolean
         get() = (status == 401 || status == 403) && message.trim().lowercase() in sessionExpiredMessages
@@ -72,6 +75,10 @@ data class User(
 ) {
     val isAdmin: Boolean get() = role == "admin" || role == "superadmin"
     val isSuperAdmin: Boolean get() = role == "superadmin"
+    /** The platform Owner who manages every Super Admin's plan. */
+    val isOwner: Boolean get() = role == "owner"
+    /** Roles that sign in with a master key and can manage it in Profile. */
+    val hasMasterKey: Boolean get() = isSuperAdmin || isOwner
     /** Sessions whose account secrets are locked behind the Super Admin master key. */
     val isMasterKeySession: Boolean get() = isSuperAdmin || isSuperAdminImpersonation
     val initial: String get() = name.trim().firstOrNull()?.uppercase() ?: "?"
@@ -80,7 +87,16 @@ data class User(
 @Serializable
 data class CurrentUserResponse(
     val user: User,
-    val isImpersonating: Boolean = false
+    val isImpersonating: Boolean = false,
+    val plan: PlanState? = null
+)
+
+/** Organization plan state from GET /auth/me (null for the Owner). */
+@Serializable
+data class PlanState(
+    val active: Boolean = true,
+    val name: String? = null,
+    val expiresAt: String? = null
 )
 
 // ---------- Login flow ----------

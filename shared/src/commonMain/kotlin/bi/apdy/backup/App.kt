@@ -30,6 +30,7 @@ import bi.apdy.backup.data.remote.User
 import bi.apdy.backup.data.remote.VaultApiClient
 import bi.apdy.backup.data.repository.AdminRepository
 import bi.apdy.backup.data.repository.AuthRepository
+import bi.apdy.backup.data.repository.BillingRepository
 import bi.apdy.backup.data.repository.SecurityRepository
 import bi.apdy.backup.data.repository.VaultRepository
 import bi.apdy.backup.ui.*
@@ -49,12 +50,19 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Add("Add", VaultIcons.Plus),
     Users("Users", VaultIcons.Users),
     Approvals("Approvals", VaultIcons.Shield),
+    Billing("Plan", VaultIcons.Card),
+    Payments("Payments", VaultIcons.Card),
+    Teams("Teams", VaultIcons.Users),
+    Plans("Plans", VaultIcons.Grid),
     Security("Security", VaultIcons.Lock),
     Profile("Profile", VaultIcons.User)
 }
 
-private fun tabsFor(user: User): List<Tab> = when {
-    user.isSuperAdmin -> listOf(Tab.Users, Tab.Approvals, Tab.Security, Tab.Profile)
+private fun tabsFor(user: User, planActive: Boolean): List<Tab> = when {
+    user.isOwner -> listOf(Tab.Payments, Tab.Teams, Tab.Plans, Tab.Security, Tab.Profile)
+    // A Super Admin without a plan can only choose and pay for one (the web /billing redirect).
+    user.isSuperAdmin && !user.isSuperAdminImpersonation && !planActive -> listOf(Tab.Billing, Tab.Security, Tab.Profile)
+    user.isSuperAdmin -> listOf(Tab.Users, Tab.Approvals, Tab.Billing, Tab.Profile)
     user.isAdmin -> listOf(Tab.Users, Tab.Security, Tab.Profile)
     else -> listOf(Tab.Vault, Tab.Add, Tab.Security)
 }
@@ -66,10 +74,15 @@ fun App() {
     val vaultRepository = remember { VaultRepository(apiClient) }
     val securityRepository = remember { SecurityRepository(apiClient) }
     val adminRepository = remember { AdminRepository(apiClient) }
+    val billingRepository = remember { BillingRepository(apiClient) }
     val authViewModel = remember { AuthViewModel(authRepository) }
     DisposableEffect(apiClient, authViewModel) {
         apiClient.onSessionExpired = { authViewModel.onSessionExpired() }
-        onDispose { apiClient.onSessionExpired = null }
+        apiClient.onPlanBlocked = { authViewModel.onPlanBlocked(it) }
+        onDispose {
+            apiClient.onSessionExpired = null
+            apiClient.onPlanBlocked = null
+        }
     }
     val toast = remember { ToastState() }
 
@@ -81,7 +94,7 @@ fun App() {
             Box(Modifier.fillMaxSize()) {
                 val signedIn = user
                 if (signedIn == null) {
-                    SignInScreen(authViewModel)
+                    SignInScreen(authViewModel, billingRepository)
                 } else {
                     // Recreate per-session state whenever the signed-in identity changes (login, impersonation).
                     key(signedIn.id, signedIn.role, signedIn.isSuperAdminImpersonation) {
@@ -90,7 +103,8 @@ fun App() {
                             authViewModel = authViewModel,
                             vaultRepository = vaultRepository,
                             securityRepository = securityRepository,
-                            adminRepository = adminRepository
+                            adminRepository = adminRepository,
+                            billingRepository = billingRepository
                         )
                     }
                 }
@@ -114,16 +128,20 @@ private fun SignedInApp(
     authViewModel: AuthViewModel,
     vaultRepository: VaultRepository,
     securityRepository: SecurityRepository,
-    adminRepository: AdminRepository
+    adminRepository: AdminRepository,
+    billingRepository: BillingRepository
 ) {
     val toast = LocalToast.current
     val isImpersonating by authViewModel.isImpersonating.collectAsState()
-    val tabs = remember(user.role) { tabsFor(user) }
-    var tab by remember { mutableStateOf(tabs.first()) }
+    val plan by authViewModel.plan.collectAsState()
+    // Unknown plan state (null) is treated as active; a 402 flips it.
+    val planActive = plan?.active != false
+    val tabs = remember(user.role, planActive) { tabsFor(user, planActive) }
+    var tab by remember(tabs) { mutableStateOf(tabs.first()) }
     var client by remember { mutableStateOf<User?>(null) }
 
     val vaultViewModel = remember { VaultViewModel(vaultRepository) }
-    val securityViewModel = remember { SecurityViewModel(securityRepository, user.isSuperAdmin) }
+    val securityViewModel = remember { SecurityViewModel(securityRepository, user.hasMasterKey) }
     val adminViewModel = remember { AdminViewModel(adminRepository) }
     val clientViewModel = remember(client?.id) { client?.let { VaultViewModel(vaultRepository, ownerId = it.id) } }
 
@@ -171,6 +189,10 @@ private fun SignedInApp(
                         onImpersonate = { target -> authViewModel.impersonate(target.id) }
                     )
                     Tab.Approvals -> SecurityCenterScreen(adminViewModel)
+                    Tab.Billing -> BillingScreen(billingRepository, onPlanChanged = authViewModel::refreshPlan)
+                    Tab.Payments -> OwnerPaymentsScreen(billingRepository)
+                    Tab.Teams -> OwnerTeamsScreen(billingRepository)
+                    Tab.Plans -> OwnerPlansScreen(billingRepository)
                     Tab.Security -> SecuritySettingsScreen(securityViewModel)
                     Tab.Profile -> ProfileScreen(user, securityViewModel, onLogout = authViewModel::logout)
                 }
@@ -180,6 +202,7 @@ private fun SignedInApp(
 }
 
 private fun roleLabel(user: User): String = when {
+    user.isOwner -> "Owner"
     user.isSuperAdmin -> "Super Admin"
     user.isAdmin -> "Admin"
     else -> "Client"

@@ -48,6 +48,7 @@ private fun ApiException.friendlyMessage(fallback: String): String {
                else "Your session has expired. Please sign in again."
         403 -> if (looksHumanWritten(text)) text else "You don't have permission to do this."
         404 -> if (looksHumanWritten(text) && !text.equals("Not found", true)) text else "This item no longer exists."
+        402 -> if (looksHumanWritten(text)) text else "Your organization needs an active plan to continue."
         408 -> "The request took too long. Please try again."
         413 -> "That is too large to upload."
         423 -> if (looksHumanWritten(text)) text else "This account is temporarily locked. Try again later."
