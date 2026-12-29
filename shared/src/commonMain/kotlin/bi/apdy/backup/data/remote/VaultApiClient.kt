@@ -10,101 +10,113 @@ import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
 
+/**
+ * Thin Ktor wrapper for the Vault REST API (see backend/openapi.yaml).
+ *
+ * Authenticated requests send `Authorization: Bearer <JWT>`. Request and response bodies are never
+ * logged, because they carry passwords, master keys, OTPs and tokens.
+ */
 class VaultApiClient(
     val baseUrl: String = "https://poweroftheword.bi/vault/api"
 ) {
     var authToken: String? = null
 
+    val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        explicitNulls = false
+    }
+
     val client = HttpClient {
+        expectSuccess = false
         install(ContentNegotiation) {
-            json(Json {
-                ignoreUnknownKeys = true
-                coerceInputValues = true
-                prettyPrint = true
-            })
+            json(json)
         }
         install(Logging) {
             logger = object : Logger {
                 override fun log(message: String) {
-                    println("VaultAPI_Log: $message")
+                    println("VaultAPI: $message")
                 }
             }
-            level = LogLevel.ALL
+            level = LogLevel.INFO
+            sanitizeHeader { it == HttpHeaders.Authorization || it.startsWith("X-", ignoreCase = true) }
         }
     }
 
-    suspend fun parseError(response: HttpResponse): Exception {
+    suspend fun parseError(response: HttpResponse): ApiException {
         val status = response.status.value
         val rawBody = try { response.bodyAsText() } catch (_: Exception) { "" }
-        println("VaultAPI_Error [$status]: $rawBody")
-
-        val text = try {
-            val apiError = Json.decodeFromString(ApiError.serializer(), rawBody)
-            if (apiError.message.isNotBlank()) apiError.message else apiError.error
-        } catch (_: Exception) {
-            when (status) {
-                401 -> "Invalid email or password"
+        val apiError = try { json.decodeFromString(ApiError.serializer(), rawBody) } catch (_: Exception) { null }
+        val text = apiError?.message?.takeIf { it.isNotBlank() }
+            ?: apiError?.error?.takeIf { it.isNotBlank() }
+            ?: when (status) {
+                401 -> "Your session has expired. Please sign in again."
                 403 -> "Access forbidden"
-                404 -> "API endpoint not found ($baseUrl)"
+                404 -> "Not found"
                 423 -> "Account temporarily locked"
+                429 -> "Too many attempts. Please wait and try again."
                 in 500..599 -> "Server error ($status). Please try again later."
-                else -> {
-                    if (rawBody.contains("<html", ignoreCase = true) || rawBody.contains("<!DOCTYPE", ignoreCase = true)) {
-                        "Server error ($status): Bad gateway or HTML response received."
-                    } else {
-                        rawBody.ifBlank { "HTTP error $status" }
-                    }
+                else -> if (rawBody.contains("<html", ignoreCase = true)) {
+                    "Server error ($status): unexpected response."
+                } else {
+                    rawBody.ifBlank { "HTTP error $status" }
                 }
             }
-        }
-        return Exception(text)
+        return ApiException(status, text, apiError?.code)
     }
 
-    suspend inline fun <reified T> get(path: String, token: String? = authToken): T {
-        println("VaultAPI_GET: $baseUrl$path")
-        val response = client.get("$baseUrl$path") {
-            token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
-        }
-        if (!response.status.isSuccess()) {
-            throw parseError(response)
-        }
+    fun HttpRequestBuilder.applyHeaders(token: String?, headers: Map<String, String>) {
+        token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+        headers.forEach { (name, value) -> header(name, value) }
+    }
+
+    suspend inline fun <reified T> handle(response: HttpResponse): T {
+        if (!response.status.isSuccess()) throw parseError(response)
         return response.body()
     }
 
-    suspend inline fun <reified T, reified B> post(path: String, body: B, token: String? = authToken): T {
-        println("VaultAPI_POST: $baseUrl$path")
-        val response = client.post("$baseUrl$path") {
-            contentType(ContentType.Application.Json)
-            token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
-            setBody(body)
-        }
-        if (!response.status.isSuccess()) {
-            throw parseError(response)
-        }
-        return response.body()
+    suspend inline fun <reified T> get(
+        path: String,
+        token: String? = authToken,
+        headers: Map<String, String> = emptyMap()
+    ): T = handle(client.get("$baseUrl$path") { applyHeaders(token, headers) })
+
+    suspend inline fun <reified T, reified B> post(
+        path: String,
+        body: B,
+        token: String? = authToken,
+        headers: Map<String, String> = emptyMap()
+    ): T = handle(postRaw(path, body, token, headers))
+
+    /** POST that returns the raw response, for endpoints whose non-2xx statuses carry a usable body. */
+    suspend inline fun <reified B> postRaw(
+        path: String,
+        body: B,
+        token: String? = authToken,
+        headers: Map<String, String> = emptyMap()
+    ): HttpResponse = client.post("$baseUrl$path") {
+        contentType(ContentType.Application.Json)
+        applyHeaders(token, headers)
+        setBody(body)
     }
 
-    suspend inline fun <reified T, reified B> put(path: String, body: B, token: String? = authToken): T {
-        println("VaultAPI_PUT: $baseUrl$path")
-        val response = client.put("$baseUrl$path") {
-            contentType(ContentType.Application.Json)
-            token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
-            setBody(body)
-        }
-        if (!response.status.isSuccess()) {
-            throw parseError(response)
-        }
-        return response.body()
-    }
+    suspend inline fun <reified T, reified B> put(
+        path: String,
+        body: B,
+        token: String? = authToken
+    ): T = handle(client.put("$baseUrl$path") {
+        contentType(ContentType.Application.Json)
+        applyHeaders(token, emptyMap())
+        setBody(body)
+    })
 
-    suspend inline fun <reified T> delete(path: String, token: String? = authToken): T {
-        println("VaultAPI_DELETE: $baseUrl$path")
-        val response = client.delete("$baseUrl$path") {
-            token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
-        }
-        if (!response.status.isSuccess()) {
-            throw parseError(response)
-        }
-        return response.body()
-    }
+    suspend inline fun <reified T, reified B> delete(
+        path: String,
+        body: B,
+        token: String? = authToken
+    ): T = handle(client.delete("$baseUrl$path") {
+        contentType(ContentType.Application.Json)
+        applyHeaders(token, emptyMap())
+        setBody(body)
+    })
 }

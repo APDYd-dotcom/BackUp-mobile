@@ -25,7 +25,7 @@ class VaultModelTest {
             platform = "GitHub",
             username = "user@example.com",
             password = "secretpassword",
-            clientLabel = "Personal"
+            clientName = "Personal"
         )
         val json = Json.encodeToString(AccountEntry.serializer(), entry)
         val decoded = Json.decodeFromString(AccountEntry.serializer(), json)
