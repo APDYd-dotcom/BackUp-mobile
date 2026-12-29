@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 @Composable
-actual fun SystemBarIcons(darkBackground: Boolean) {
+internal actual fun PlatformSystemBarIcons(darkBackground: Boolean) {
     val view = LocalView.current
     if (view.isInEditMode) return
     SideEffect {

@@ -1,6 +1,12 @@
 package bi.apdy.backup
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -68,9 +74,10 @@ fun App() {
     val toast = remember { ToastState() }
 
     val user by authViewModel.session.collectAsState()
+    var showSplash by rememberSaveable { mutableStateOf(true) }
 
     VaultTheme {
-        CompositionLocalProvider(LocalToast provides toast) {
+        CompositionLocalProvider(LocalToast provides toast, LocalSplashVisible provides showSplash) {
             Box(Modifier.fillMaxSize()) {
                 val signedIn = user
                 if (signedIn == null) {
@@ -88,6 +95,13 @@ fun App() {
                     }
                 }
                 ToastHost(toast, Modifier.align(Alignment.TopCenter).statusBarsPadding())
+                AnimatedVisibility(
+                    visible = showSplash,
+                    enter = EnterTransition.None,
+                    exit = fadeOut(tween(450)) + scaleOut(tween(450), targetScale = 1.06f)
+                ) {
+                    VaultSplashScreen(onFinished = { showSplash = false })
+                }
             }
         }
     }
@@ -188,7 +202,7 @@ private fun VaultTopBar(user: User, onBack: (() -> Unit)?, insetStatusBar: Boole
                 Spacer(Modifier.width(4.dp))
             } else {
                 Spacer(Modifier.width(8.dp))
-                IconTile(VaultIcons.Lock, VaultBrush.NavLogo, size = 34.dp, corner = 10.dp)
+                VaultLogo(size = 34.dp)
                 Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
