@@ -84,6 +84,12 @@ class SecurityViewModel(
     suspend fun changePassword(current: String, new: String): Result<String> =
         runCatching { io { repository.changePassword(current, new) }.message.ifBlank { "Password changed" } }
 
+    suspend fun changeName(name: String): Result<String> =
+        runCatching { io { repository.changeName(name) }.message.ifBlank { "Name updated" } }
+
+    suspend fun changeEmail(currentPassword: String, newEmail: String): Result<String> =
+        runCatching { io { repository.changeEmail(currentPassword, newEmail) }.message.ifBlank { "Email updated" } }
+
     suspend fun setMasterKey(currentPassword: String, newKey: String, currentKey: String?): Result<String> = runCatching {
         val message = io { repository.setMasterKey(currentPassword, newKey, currentKey) }.message
         _uiState.update { it.copy(masterKeyConfigured = true) }

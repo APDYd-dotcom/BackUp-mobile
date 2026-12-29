@@ -35,6 +35,12 @@ class SecurityRepository(
     suspend fun changePassword(currentPassword: String, newPassword: String): MessageResult =
         apiClient.put("/profile/password", ChangePasswordRequest(currentPassword, newPassword))
 
+    suspend fun changeName(name: String): NameChanged =
+        apiClient.put("/profile/name", ChangeNameRequest(name))
+
+    suspend fun changeEmail(currentPassword: String, newEmail: String): EmailChanged =
+        apiClient.put("/profile/email", ChangeEmailRequest(currentPassword, newEmail))
+
     suspend fun getMasterKeyStatus(): MasterKeyStatus = apiClient.get("/profile/master-key")
 
     suspend fun setMasterKey(currentPassword: String, newMasterKey: String, currentMasterKey: String?): MessageResult =

@@ -352,6 +352,18 @@ data class TwoFactorDisabled(
 data class ChangePasswordRequest(val currentPassword: String, val newPassword: String)
 
 @Serializable
+data class ChangeNameRequest(val name: String)
+
+@Serializable
+data class NameChanged(val message: String = "", val name: String = "")
+
+@Serializable
+data class ChangeEmailRequest(val currentPassword: String, val newEmail: String)
+
+@Serializable
+data class EmailChanged(val message: String = "", val email: String = "")
+
+@Serializable
 data class MasterKeyStatus(val configured: Boolean = false)
 
 @Serializable

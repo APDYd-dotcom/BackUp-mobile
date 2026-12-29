@@ -130,6 +130,9 @@ class AuthViewModel(
     /** Re-reads the plan, e.g. after the Owner approved a payment. */
     fun refreshPlan() = refreshUser()
 
+    /** Re-reads the signed-in user after a name or email change. */
+    fun refreshProfile() = refreshUser()
+
     /**
      * HTTP 402 from any request. A Super Admin without a plan is sent to billing; Admins and
      * users of a locked organization are signed out with the server's explanation.

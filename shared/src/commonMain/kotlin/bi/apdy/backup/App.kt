@@ -194,7 +194,7 @@ private fun SignedInApp(
                     Tab.Teams -> OwnerTeamsScreen(billingRepository)
                     Tab.Plans -> OwnerPlansScreen(billingRepository)
                     Tab.Security -> SecuritySettingsScreen(securityViewModel)
-                    Tab.Profile -> ProfileScreen(user, securityViewModel, onLogout = authViewModel::logout)
+                    Tab.Profile -> ProfileScreen(user, securityViewModel, onProfileChanged = authViewModel::refreshProfile, onLogout = authViewModel::logout)
                 }
             }
         }

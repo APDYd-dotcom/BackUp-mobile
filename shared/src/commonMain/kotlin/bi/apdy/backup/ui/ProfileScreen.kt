@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import bi.apdy.backup.data.remote.TotpSetup
@@ -20,9 +21,14 @@ import bi.apdy.backup.ui.theme.Tw
 import bi.apdy.backup.viewmodel.SecurityViewModel
 import kotlinx.coroutines.launch
 
-/** Admin / Super Admin profile (web Profile page): password, master key, authenticator. */
+/** Admin / Super Admin / Owner profile (web Profile page): name, email, password, master key, authenticator. */
 @Composable
-fun ProfileScreen(user: User, securityViewModel: SecurityViewModel, onLogout: () -> Unit) {
+fun ProfileScreen(
+    user: User,
+    securityViewModel: SecurityViewModel,
+    onProfileChanged: () -> Unit,
+    onLogout: () -> Unit
+) {
     val state by securityViewModel.uiState.collectAsState()
 
     DarkBackground {
@@ -45,6 +51,8 @@ fun ProfileScreen(user: User, securityViewModel: SecurityViewModel, onLogout: ()
 
             state.error?.let { Banner(it) }
 
+            NameSection(user, securityViewModel, onProfileChanged)
+            ChangeEmailSection(user, securityViewModel, onProfileChanged)
             ChangePasswordSection(securityViewModel)
             if (user.hasMasterKey) MasterKeySection(securityViewModel, state.masterKeyConfigured)
             AuthenticatorSection(securityViewModel, state.status.totpEnabled)
@@ -58,6 +66,98 @@ fun ProfileScreen(user: User, securityViewModel: SecurityViewModel, onLogout: ()
             )
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+@Composable
+private fun NameSection(user: User, vm: SecurityViewModel, onChanged: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember(user.name) { mutableStateOf(user.name) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val cleaned = name.trim().replace(Regex("\\s+"), " ")
+
+    DarkCard {
+        SectionTitle("Your name", "Shown to your team, in approvals and in the audit log.")
+        error?.let { Banner(it); Spacer(Modifier.height(12.dp)) }
+        message?.let { Banner(it, BannerKind.Success); Spacer(Modifier.height(12.dp)) }
+        DarkTextField(name, { name = it.take(80) }, label = "Full name", placeholder = "Your full name")
+        Spacer(Modifier.height(16.dp))
+        PrimaryButton(
+            "Save name",
+            height = 44.dp,
+            loading = saving,
+            enabled = cleaned.isNotEmpty() && cleaned != user.name,
+            onClick = {
+                error = null
+                message = null
+                if (cleaned.length < 2) {
+                    error = "Enter a name between 2 and 80 characters."
+                } else scope.launch {
+                    saving = true
+                    vm.changeName(cleaned)
+                        .onSuccess { message = it; onChanged() }
+                        .onFailure { error = it.toUserMessage("Could not update your name") }
+                    saving = false
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ChangeEmailSection(user: User, vm: SecurityViewModel, onChanged: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var newEmail by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    DarkCard {
+        SectionTitle("Change email", "You sign in and receive verification codes at ${user.email}.")
+        error?.let { Banner(it); Spacer(Modifier.height(12.dp)) }
+        message?.let { Banner(it, BannerKind.Success); Spacer(Modifier.height(12.dp)) }
+        DarkTextField(
+            newEmail, { newEmail = it.take(254) },
+            label = "New email", placeholder = "name@example.com", keyboardType = KeyboardType.Email
+        )
+        Spacer(Modifier.height(12.dp))
+        DarkTextField(
+            confirm, { confirm = it.take(254) },
+            label = "Confirm new email", placeholder = "Re-enter new email", keyboardType = KeyboardType.Email
+        )
+        Spacer(Modifier.height(12.dp))
+        DarkTextField(password, { password = it }, label = "Current password", placeholder = "Current password", isPassword = true)
+        Spacer(Modifier.height(16.dp))
+        PrimaryButton(
+            "Update email",
+            height = 44.dp,
+            loading = saving,
+            enabled = newEmail.isNotBlank() && confirm.isNotBlank() && password.isNotEmpty(),
+            onClick = {
+                error = null
+                message = null
+                val email = newEmail.trim().lowercase()
+                when {
+                    !Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email) -> error = "Enter a valid email address."
+                    email != confirm.trim().lowercase() -> error = "The two email addresses do not match."
+                    else -> scope.launch {
+                        saving = true
+                        vm.changeEmail(password, email)
+                            .onSuccess {
+                                message = it
+                                newEmail = ""; confirm = ""; password = ""
+                                onChanged()
+                            }
+                            .onFailure { error = it.toUserMessage("Could not update your email") }
+                        saving = false
+                    }
+                }
+            }
+        )
     }
 }
 
