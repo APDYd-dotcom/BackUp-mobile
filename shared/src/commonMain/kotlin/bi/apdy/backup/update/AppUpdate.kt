@@ -8,6 +8,8 @@ import bi.apdy.backup.data.remote.VaultApiClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.Serializable
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 
 /** The latest build the mobile CI published (`/vault/downloads/version.json`). */
 @Serializable
@@ -49,7 +51,11 @@ sealed interface UpdateState {
     data class Failed(val release: AppRelease, val message: String) : UpdateState
 }
 
-/** Checks for a newer build once per app start and drives the update dialog. */
+/**
+ * Checks for a newer build when the app starts and whenever it comes back to the screen (at most
+ * every 10 minutes: phones keep apps in memory, so "opening" Vault often doesn't restart it),
+ * and drives the update dialog.
+ */
 class AppUpdateController(private val apiClient: VaultApiClient, private val installer: AppInstaller) {
     var state: UpdateState by mutableStateOf(UpdateState.None)
         private set
@@ -60,14 +66,24 @@ class AppUpdateController(private val apiClient: VaultApiClient, private val ins
      */
     private var resumeAfterPermission = false
 
+    private var lastCheck: TimeSource.Monotonic.ValueTimeMark? = null
+
+    /** versionCode the user put off with "Later"; not offered again until a newer one appears. */
+    private var dismissedVersion = 0
+
     private val downloadsUrl = apiClient.baseUrl.removeSuffix("/").removeSuffix("/api") + "/downloads/"
 
     suspend fun check() {
         val release = runCatching {
             val text = apiClient.client.get(downloadsUrl + "version.json").bodyAsText()
             apiClient.json.decodeFromString(AppRelease.serializer(), text)
-        }.getOrNull() ?: return // Offline or nothing published: say nothing.
-        if (release.versionCode > installer.installedVersionCode && release.file.endsWith(".apk")) {
+        }.getOrNull() ?: return // Offline or nothing published: say nothing, try again later.
+        lastCheck = TimeSource.Monotonic.markNow()
+        if (state != UpdateState.None) return // A download or prompt is already under way.
+        if (release.versionCode > installer.installedVersionCode &&
+            release.versionCode > dismissedVersion &&
+            release.file.endsWith(".apk")
+        ) {
             state = UpdateState.Available(release)
         }
     }
@@ -105,11 +121,16 @@ class AppUpdateController(private val apiClient: VaultApiClient, private val ins
         if (resumeAfterPermission && state is UpdateState.Available && installer.canInstallUpdates()) {
             resumeAfterPermission = false
             update()
+            return
         }
+        val last = lastCheck
+        if (state == UpdateState.None && (last == null || last.elapsedNow() >= 10.minutes)) check()
     }
 
     fun later() {
         resumeAfterPermission = false
+        (state as? UpdateState.Available)?.let { dismissedVersion = it.release.versionCode }
+        (state as? UpdateState.Failed)?.let { dismissedVersion = it.release.versionCode }
         state = UpdateState.None
     }
 }
