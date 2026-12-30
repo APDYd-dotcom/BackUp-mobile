@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "billing-test-api",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["PORT=5055", "DATABASE_PATH=/tmp/claude-1000/s/536999311655/scratchpad/webtest/test.db", "JWT_SECRET=local-billing-test-secret-0123456789abcdef", "ENCRYPTION_KEY=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "CORS_ORIGINS=http://localhost:5174", "SMTP_HOST=", "SMTP_USER=", "SMTP_PASS=", "SYNC_PEER_URL=", "SYNC_NODE_ID=", "SYNC_SHARED_SECRET=", "APP_BASE_URL=http://localhost:5174/vault", "node", "/home/apdy/WEB/BackUp/backend/src/server.js"],
+      "port": 5055
+    },
+    {
+      "name": "billing-test-web",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["VITE_API_PROXY_TARGET=http://localhost:5055", "npx", "--prefix", "/home/apdy/WEB/BackUp/frontend", "vite", "/home/apdy/WEB/BackUp/frontend", "--port", "5174", "--strictPort"],
+      "port": 5174
+    }
+  ]
+}
